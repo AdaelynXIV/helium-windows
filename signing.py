@@ -107,8 +107,10 @@ def vmp_sign_staged_binaries(work):
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-outputs', type=Path, default=OUT_DIR)
-    parser.add_argument('--dlib', type=Path, required=True,
+    parser.add_argument('--dlib', type=Path,
                         help="Path to the x64 Azure.CodeSigning.Dlib.dll")
+    parser.add_argument('--unsigned', action='store_true',
+                        help='Package without signing, for builds without signing credentials')
     parser.add_argument('--signtool', type=Path, help='Path to x64 signtool.exe')
     parser.add_argument('--arch', choices=('x64', 'arm64'))
     parser.add_argument('--seven-zip', type=Path,
@@ -117,6 +119,11 @@ def parse_args():
     args = parser.parse_args()
     args.build_outputs = args.build_outputs.resolve()
     args.seven_zip = args.seven_zip.resolve()
+    if args.unsigned:
+        return args
+
+    if args.dlib is None:
+        parser.error('--dlib is required unless --unsigned is given')
     args.dlib = args.dlib.resolve()
 
     if not args.dlib.is_file():
@@ -157,9 +164,10 @@ def write_signing_metadata(work):
 def main():
     args = parse_args()
     work = release.stage_build(args.build_outputs, args.seven_zip, args.arch)
-    metadata = write_signing_metadata(work)
-    sign_staged_binaries(work, args, metadata)
-    vmp_sign_staged_binaries(work)
+    if not args.unsigned:
+        metadata = write_signing_metadata(work)
+        sign_staged_binaries(work, args, metadata)
+        vmp_sign_staged_binaries(work)
 
     # Snapshot the signed inputs before packaging so verification can detect changes.
     expected = {'payload': release.inventory(work / 'payload'),
@@ -169,7 +177,8 @@ def main():
     nsis, mini, portable = release.build_packages(work, args.build_outputs, args.seven_zip)
     release.verify_packages(work, args.seven_zip, nsis, mini, portable, expected)
 
-    sign([nsis, mini], 'Helium Installer', args, metadata)
+    if not args.unsigned:
+        sign([nsis, mini], 'Helium Installer', args, metadata)
     emit('artifacts', work / 'artifacts')
 
 

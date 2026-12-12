@@ -1,5 +1,9 @@
 name: Build and release binaries
 on:
+  # Build on every push so changes to the Helium fork get compiled. A newer
+  # push cancels the build in progress.
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       runner:
@@ -15,12 +19,17 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build ${{ matrix.arch }}
     strategy:
       matrix:
-        arch: [x86_64, arm64]
+        # Only x64 Windows is built in this fork, to halve the build time.
+        arch: [x86_64]
       fail-fast: false
     uses: ./.github/workflows/build-steps.yml
     secrets:
@@ -33,7 +42,7 @@ jobs:
       EVS_PASSWD: ${{ secrets.EVS_PASSWD }}
     with:
       arch: ${{ matrix.arch }}
-      runs-on: ${{ inputs.runner }}
+      runs-on: ${{ inputs.runner || 'windows-2025' }}
 
   publish-release:
     needs: build
