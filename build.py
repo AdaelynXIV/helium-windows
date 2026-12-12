@@ -22,6 +22,15 @@ from _common import USE_REGISTRY, ExtractorEnum
 # CI jobs are stopped after 6 hours. Leave time to save the build tree.
 _CI_STAGE_SECONDS = 5.5 * 60 * 60
 
+# Sources of Firefox add-on support, compiled first in CI (ninja's ^ suffix
+# builds the object files of a source).
+EARLY_TARGETS = [
+    '../../chrome/browser/extensions/firefox/xpi_converter.cc^',
+    '../../chrome/browser/extensions/firefox/xpi_installer.cc^',
+    '../../chrome/browser/download/chrome_download_manager_delegate.cc^',
+    '../../chrome/browser/download/download_crx_util.cc^',
+]
+
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -129,6 +138,11 @@ def main():
     if args.ci:
         timeout = int(_CI_STAGE_SECONDS - (int(time.time()) - args.ci))
         print(f"{timeout} seconds left for build")
+
+    if args.ci:
+        started = time.time()
+        gn.autoninja(EARLY_TARGETS, args.thread_count, timeout)
+        timeout -= int(time.time() - started)
 
     gn.autoninja(gn.RELEASE_TARGETS, args.thread_count, timeout)
 
