@@ -6,42 +6,11 @@ runs:
     - name: Record job start
       shell: pwsh
       run: '"HELIUM_JOB_STARTED_AT=$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())" >> $env:GITHUB_ENV'
-    - name: Free disk space
-      # Chromium's source and build output don't fit in the free space of a
-      # standard runner, so remove preinstalled tools the build doesn't use.
+    - name: Show free disk space
+      # The build runs on D:, which has far more free space than C: on
+      # standard runners.
       shell: pwsh
-      run: |
-        Get-PSDrive -PSProvider FileSystem | Format-Table Name, @{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}}, @{n='UsedGB';e={[math]::Round($_.Used/1GB,1)}}
-        $unused = @(
-          'C:\Android',
-          'C:\Program Files (x86)\Android',
-          'C:\Program Files\dotnet',
-          'C:\Program Files\Docker',
-          'C:\Program Files\MongoDB',
-          'C:\Program Files\PostgreSQL',
-          'C:\Program Files\MySQL',
-          'C:\Program Files\Azure Cosmos DB Emulator',
-          'C:\Program Files\Google\Chrome',
-          'C:\Program Files\Mozilla Firefox',
-          'C:\Program Files (x86)\Microsoft SDKs\Azure',
-          'C:\Miniconda',
-          'C:\Strawberry',
-          'C:\selenium',
-          'C:\SeleniumWebDrivers',
-          'C:\tools\php',
-          'C:\rtools45',
-          'C:\msys64',
-          'C:\ProgramData\chocolatey\lib',
-          'C:\hostedtoolcache\windows\CodeQL',
-          'C:\hostedtoolcache\windows\go',
-          'C:\hostedtoolcache\windows\Ruby',
-          'C:\hostedtoolcache\windows\PyPy',
-          'C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk'
-        )
-        foreach ($dir in $unused) {
-          if (Test-Path $dir) { cmd /c "rmdir /s /q `"$dir`"" 2>$null }
-        }
-        Get-PSDrive -PSProvider FileSystem | Format-Table Name, @{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}}
+      run: Get-PSDrive -PSProvider FileSystem | Format-Table Name, @{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}}
     - name: Set up Python 3.12
       uses: actions/setup-python@v5
       with:
@@ -55,7 +24,7 @@ runs:
         if ($installer.ExitCode -notin @(0, 3010)) { throw "Windows SDK installation failed: $($installer.ExitCode)" }
     - name: Init
       shell: pwsh
-      run: Copy-Item -Path . -Destination "C:\helium-windows" -Recurse
+      run: Copy-Item -Path . -Destination "D:\helium-windows" -Recurse
     - name: Set up Node.js 24
       uses: actions/setup-node@v4
       with:
