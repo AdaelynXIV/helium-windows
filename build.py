@@ -22,13 +22,18 @@ from _common import USE_REGISTRY, ExtractorEnum
 # CI jobs are stopped after 6 hours. Leave time to save the build tree.
 _CI_STAGE_SECONDS = 5.5 * 60 * 60
 
-# Sources of Firefox add-on support, compiled first in CI (ninja's ^ suffix
-# builds the object files of a source).
+# Sources of Firefox add-on support and its UI, compiled first in CI (ninja's
+# ^ suffix builds the object files of a source).
 EARLY_TARGETS = [
     '../../chrome/browser/extensions/firefox/xpi_converter.cc^',
     '../../chrome/browser/extensions/firefox/xpi_installer.cc^',
     '../../chrome/browser/download/chrome_download_manager_delegate.cc^',
     '../../chrome/browser/download/download_crx_util.cc^',
+    '../../chrome/browser/extensions/api/developer_private/extension_info_generator.cc^',
+    '../../chrome/browser/extensions/api/developer_private/developer_private_event_router.cc^',
+    '../../chrome/browser/ui/views/extensions/extensions_menu_main_page_view.cc^',
+    '../../chrome/browser/ui/webui/extensions/extensions_ui.cc^',
+    'chrome/browser/resources/extensions:build_ts',
 ]
 
 
