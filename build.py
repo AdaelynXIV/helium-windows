@@ -146,7 +146,7 @@ def main():
 
     if args.ci:
         started = time.time()
-        gn.autoninja(EARLY_TARGETS, args.thread_count, timeout)
+        gn.autoninja(EARLY_TARGETS, args.thread_count, timeout, keep_going=True)
         timeout -= int(time.time() - started)
 
     gn.autoninja(gn.RELEASE_TARGETS, args.thread_count, timeout)

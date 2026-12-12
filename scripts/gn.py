@@ -86,12 +86,15 @@ def gen(*extra_args):
                       *extra_args, cwd=SOURCE_TREE)
 
 
-def autoninja(targets, jobs=None, timeout=None):
+def autoninja(targets, jobs=None, timeout=None, keep_going=False):
     os.environ.setdefault('SISO_PATH', str(SOURCE_TREE / 'third_party/siso/cipd/siso.exe'))
 
     command = [sys.executable, 'third_party\\depot_tools\\autoninja.py']
     if jobs is not None:
         command += ['-j', jobs]
+    if keep_going:
+        # Report every failing target instead of stopping at the first.
+        command += ['-k', '0']
     command += ['-C', 'out\\Default', *targets]
 
     run_build_process(*command, cwd=SOURCE_TREE, timeout=timeout)
