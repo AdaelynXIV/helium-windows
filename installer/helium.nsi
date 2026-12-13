@@ -22,7 +22,7 @@
 !include "FileFunc.nsh"
 
 ; --- Product Information ---
-!define PRODUCT_NAME "Helium"
+!define PRODUCT_NAME "Helium with Firefox Support"
 !define PRODUCT_PUBLISHER "imput"
 !define PRODUCT_COMPANY_PATH "imput"
 !define PRODUCT_GUID "{FB68A146-637A-48C2-A0C4-1565DE45FEBD}"
@@ -200,13 +200,13 @@ Section "Install" SecInstall
   StrCpy $InstallFailed ""
 
   ; Extract setup files to temp directory
-  SetOutPath "$TEMP\helium_install"
+  SetOutPath "$TEMP\helium_firefox_install"
   DetailPrint "Extracting installation files..."
   File "${SETUP_EXE}"
   File /oname=helium.7z "${HELIUM_7Z}"
 
   ; Build setup.exe command line
-  StrCpy $0 '"$TEMP\helium_install\setup.exe" --install-archive="$TEMP\helium_install\helium.7z" --do-not-launch-chrome'
+  StrCpy $0 '"$TEMP\helium_firefox_install\setup.exe" --install-archive="$TEMP\helium_firefox_install\helium.7z" --do-not-launch-chrome'
 
   ${If} $InstallType == "system"
     StrCpy $0 '$0 --system-level'
@@ -311,9 +311,9 @@ Section "Install" SecInstall
 
   ; Clean up extracted files
   DetailPrint "Cleaning up..."
-  Delete "$TEMP\helium_install\setup.exe"
-  Delete "$TEMP\helium_install\helium.7z"
-  RMDir "$TEMP\helium_install"
+  Delete "$TEMP\helium_firefox_install\setup.exe"
+  Delete "$TEMP\helium_firefox_install\helium.7z"
+  RMDir "$TEMP\helium_firefox_install"
 
   ; Abort if installation failed (prevents finish page from showing success)
   ${If} $InstallFailed == "1"

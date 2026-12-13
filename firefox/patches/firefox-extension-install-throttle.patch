@@ -1,0 +1,26 @@
+--- a/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
++++ b/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
+@@ -135,6 +135,10 @@
+ #include "chrome/browser/devtools/devtools_window.h"
+ #endif  // BUILDFLAG(ENABLE_DEVTOOLS_FRONTEND)
+ 
++#if BUILDFLAG(ENABLE_EXTENSIONS)
++#include "chrome/browser/extensions/firefox/xpi_navigation_throttle.h"
++#endif
++
+ #if BUILDFLAG(ENABLE_GUEST_VIEW)
+ #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
+ #include "extensions/browser/guest_view/web_view/web_view_guest.h"
+@@ -398,6 +402,12 @@ void CreateAndAddChromeThrottlesForNavig
+     extensions::ExtensionsBrowserClient::Get()
+         ->GetUserScriptListener()
+         ->CreateAndAddNavigationThrottle(registry);
++
++#if BUILDFLAG(ENABLE_EXTENSIONS)
++    // Helium: installs Firefox add-ons from addons.mozilla.org directly,
++    // without a visible download.
++    helium::firefox::XpiNavigationThrottle::MaybeCreateAndAdd(registry);
++#endif
+   }
+ 
+ #if BUILDFLAG(ENABLE_GUEST_VIEW)

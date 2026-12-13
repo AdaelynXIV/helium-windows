@@ -1,0 +1,88 @@
+--- a/chrome/browser/extensions/BUILD.gn
++++ b/chrome/browser/extensions/BUILD.gn
+@@ -855,6 +855,12 @@ source_set("extensions") {
+       "extension_view_host_web_modal_handler.h",
+       "external_install_error_desktop.cc",
+       "external_install_error_desktop.h",
++      "firefox/xpi_converter.cc",
++      "firefox/xpi_converter.h",
++      "firefox/xpi_installer.cc",
++      "firefox/xpi_installer.h",
++      "firefox/xpi_navigation_throttle.cc",
++      "firefox/xpi_navigation_throttle.h",
+       "theme_installed_infobar_delegate.cc",
+       "theme_installed_infobar_delegate.h",
+       "warning_badge_service.cc",
+@@ -1100,6 +1106,7 @@ source_set("extensions") {
+       "//rlz/buildflags",
+       "//services/audio/public/cpp",
+       "//services/data_decoder/public/cpp",
++      "//services/network/public/cpp",
+       "//services/network/public/mojom",
+       "//services/service_manager/public/cpp",
+       "//services/service_manager/public/mojom",
+--- a/chrome/browser/download/download_crx_util.h
++++ b/chrome/browser/download/download_crx_util.h
+@@ -30,6 +30,12 @@ namespace download_crx_util {
+ void SetMockInstallPromptForTesting(
+     std::unique_ptr<ExtensionInstallPrompt> mock_prompt);
+ 
++// Creates the permission prompt for installing an extension from
++// |download_item|.
++std::unique_ptr<ExtensionInstallPrompt> CreateInstallPromptForDownload(
++    Profile* profile,
++    const download::DownloadItem& download_item);
++
+ // Create and pre-configure a CrxInstaller for a given |download_item|.
+ scoped_refptr<extensions::CrxInstaller> CreateCrxInstaller(
+     Profile* profile,
+--- a/chrome/browser/download/download_crx_util.cc
++++ b/chrome/browser/download/download_crx_util.cc
+@@ -102,6 +102,12 @@ void SetMockInstallPromptForTesting(
+   mock_install_prompt_for_testing = mock_prompt.release();
+ }
+ 
++std::unique_ptr<ExtensionInstallPrompt> CreateInstallPromptForDownload(
++    Profile* profile,
++    const download::DownloadItem& download_item) {
++  return CreateExtensionInstallPrompt(profile, download_item);
++}
++
+ scoped_refptr<extensions::CrxInstaller> CreateCrxInstaller(
+     Profile* profile,
+     const download::DownloadItem& download_item) {
+--- a/chrome/browser/download/chrome_download_manager_delegate.cc
++++ b/chrome/browser/download/chrome_download_manager_delegate.cc
+@@ -152,6 +152,11 @@
+ #include "extensions/common/user_script.h"
+ #endif
+ 
++#if BUILDFLAG(ENABLE_EXTENSIONS)
++#include "chrome/browser/extensions/extension_install_prompt.h"
++#include "chrome/browser/extensions/firefox/xpi_installer.h"
++#endif
++
+ #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
+ #include "chrome/browser/offline_pages/offline_page_utils.h"  // nogncheck crbug.com/40147906
+ #include "components/offline_pages/core/client_namespace_constants.h"  // nogncheck crbug.com/40147906
+@@ -1204,6 +1209,20 @@ bool ChromeDownloadManagerDelegate::Shou
+ bool ChromeDownloadManagerDelegate::ShouldOpenDownload(
+     DownloadItem* item,
+     content::DownloadOpenDelayedCallback callback) {
++#if BUILDFLAG(ENABLE_EXTENSIONS)
++  // Firefox add-ons are converted, then installed like any other extension,
++  // with the usual permission prompt.
++  if (helium::firefox::IsXpiDownload(*item) && !profile_->IsOffTheRecord() &&
++      helium::firefox::IsXpiInstallAllowed(profile_, *item)) {
++    helium::firefox::XpiInstaller::Start(
++        profile_,
++        download_crx_util::CreateInstallPromptForDownload(profile_, *item),
++        item->GetFullPath(), item->GetURL(), std::move(callback));
++    item->UpdateObservers();
++    return false;
++  }
++#endif
++
+ #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
+   if (extensions::util::IsExtensionDownload(*item) &&
+       !extensions::WebstoreInstaller::GetAssociatedApproval(*item) &&

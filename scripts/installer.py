@@ -13,9 +13,8 @@ import subprocess
 from pathlib import Path
 
 import filescfg
-import helium_version
 
-from . import HELIUM_REPO, ROOT_DIR, SOURCE_TREE
+from . import HELIUM_REPO, ROOT_DIR, SOURCE_TREE, fork_version
 
 _ICON_PATH = SOURCE_TREE / 'chrome' / 'app' / 'theme' / 'chromium' / 'win' / 'chromium.ico'
 _PORTABLE_EXCLUSIONS = {Path(name) for name in (
@@ -64,7 +63,7 @@ def create_packages(build_outputs, output_dir, cpu_arch='64bit', *, installer_in
     output_dir = output_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    version_parts = helium_version.get_version_parts(HELIUM_REPO, ROOT_DIR)
+    version_parts = fork_version.get_version_parts()
     version = f"{version_parts['HELIUM_MAJOR']}.{version_parts['HELIUM_MINOR']}." + \
               f"{version_parts['HELIUM_PATCH']}.{version_parts['HELIUM_PLATFORM']}"
 

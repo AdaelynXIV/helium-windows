@@ -1,0 +1,58 @@
+name: Publish Helium with Firefox Support release
+description: >
+  Publish the x64 packages as the latest GitHub release, with a signed
+  appcast.xml that installed copies update from.
+inputs:
+  version:
+    description: Version to use for the release and tag
+    required: true
+  private-key:
+    description: Base64 Ed25519 key that signs updates (WINSPARKLE_PRIVATE_KEY)
+    required: true
+  token:
+    description: Token that can create releases
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Download package
+      uses: actions/download-artifact@v4
+      with:
+        name: helium-x86_64
+        path: release-artifacts
+
+    - name: Sign update and write appcast
+      shell: bash
+      env:
+        WINSPARKLE_PRIVATE_KEY: ${{ inputs.private-key }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        python3 -m pip install --quiet cryptography
+        mini=$(ls release-artifacts/*-mini-installer.exe | head -1)
+        python3 .github/scripts/make_appcast.py "$VERSION" "$mini" \
+          "https://github.com/${GITHUB_REPOSITORY}/releases/download/$VERSION" \
+          release-artifacts/appcast.xml
+
+    - name: Publish release
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        {
+          echo "Helium $VERSION with Firefox add-on support."
+          echo
+          echo "Download **helium_${VERSION}_x64-installer.exe** to install."
+          echo "It installs next to Helium as *Helium with Firefox Support*;"
+          echo "installed copies update themselves from these releases."
+          echo
+          echo "Built by [this workflow run](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
+        } > notes.md
+        if gh release view "$VERSION" >/dev/null 2>&1; then
+          gh release upload "$VERSION" release-artifacts/* --clobber
+          gh release edit "$VERSION" --latest --notes-file notes.md
+        else
+          gh release create "$VERSION" release-artifacts/* \
+            --title "Helium with Firefox Support $VERSION" \
+            --notes-file notes.md --latest
+        fi

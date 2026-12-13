@@ -1,0 +1,90 @@
+--- a/chrome/browser/ui/extensions/extensions_toolbar_view_model.h
++++ b/chrome/browser/ui/extensions/extensions_toolbar_view_model.h
+@@ -5,6 +5,9 @@
+ #ifndef CHROME_BROWSER_UI_EXTENSIONS_EXTENSIONS_TOOLBAR_VIEW_MODEL_H_
+ #define CHROME_BROWSER_UI_EXTENSIONS_EXTENSIONS_TOOLBAR_VIEW_MODEL_H_
+ 
++#include <vector>
++
++#include "base/callback_list.h"
+ #include "base/containers/flat_map.h"
+ #include "base/containers/span.h"
+ #include "base/scoped_observation.h"
+@@ -287,6 +290,12 @@ class ExtensionsToolbarViewModel
+   base::flat_map<ToolbarActionsModel::ActionId,
+                  std::unique_ptr<ToolbarActionViewModel>>
+       actions_;
++
++  // Helium: the pinned actions that pass the Chrome/Firefox filter of the
++  // extensions menu, and the subscription that refreshes the toolbar when the
++  // filter changes.
++  mutable std::vector<ToolbarActionsModel::ActionId> filtered_pinned_action_ids_;
++  base::CallbackListSubscription extension_kind_subscription_;
+ };
+ 
+ #endif  // CHROME_BROWSER_UI_EXTENSIONS_EXTENSIONS_TOOLBAR_VIEW_MODEL_H_
+--- a/chrome/browser/ui/extensions/extensions_toolbar_view_model.cc
++++ b/chrome/browser/ui/extensions/extensions_toolbar_view_model.cc
+@@ -25,6 +25,10 @@
+ #include "ui/gfx/vector_icon_types.h"
+ #include "url/origin.h"
+ 
++#if BUILDFLAG(ENABLE_EXTENSIONS)
++#include "chrome/browser/extensions/firefox/xpi_installer.h"
++#endif
++
+ static_assert(BUILDFLAG(ENABLE_EXTENSIONS_CORE));
+ 
+ using content::WebContentsObserver;
+@@ -47,6 +51,13 @@ ExtensionsToolbarViewModel::ExtensionsTo
+   if (actions_model_->actions_initialized()) {
+     OnToolbarModelInitialized();
+   }
++
++#if BUILDFLAG(ENABLE_EXTENSIONS)
++  extension_kind_subscription_ =
++      helium::firefox::AddExtensionKindFilterCallback(base::BindRepeating(
++          &ExtensionsToolbarViewModel::OnToolbarPinnedActionsChanged,
++          base::Unretained(this)));
++#endif
+ }
+ 
+ ExtensionsToolbarViewModel::~ExtensionsToolbarViewModel() {
+@@ -100,6 +111,14 @@ bool ExtensionsToolbarViewModel::IsActio
+     return false;
+   }
+ 
++#if BUILDFLAG(ENABLE_EXTENSIONS)
++  // Helium: reordering a filtered list would move icons that are hidden.
++  if (helium::firefox::GetExtensionKindFilter() !=
++      helium::firefox::ExtensionKindFilter::kAll) {
++    return false;
++  }
++#endif
++
+   // Only pinned extensions should be draggable.
+   if (!std::ranges::contains(GetPinnedActionIds(), action_id)) {
+     return false;
+@@ -157,6 +176,22 @@ ExtensionsToolbarViewModel::GetPinnedAct
+     return {};
+   }
+ 
++#if BUILDFLAG(ENABLE_EXTENSIONS)
++  // Helium: show only the pinned extensions of the kind chosen in the
++  // extensions menu.
++  if (helium::firefox::GetExtensionKindFilter() !=
++      helium::firefox::ExtensionKindFilter::kAll) {
++    filtered_pinned_action_ids_.clear();
++    for (const auto& action_id : actions_model_->pinned_action_ids()) {
++      if (helium::firefox::MatchesExtensionKindFilter(browser_->GetProfile(),
++                                                      action_id)) {
++        filtered_pinned_action_ids_.push_back(action_id);
++      }
++    }
++    return filtered_pinned_action_ids_;
++  }
++#endif
++
+   return actions_model_->pinned_action_ids();
+ }
+ 

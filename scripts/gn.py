@@ -11,6 +11,7 @@ import os
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 from _common import ENCODING
 
@@ -66,12 +67,18 @@ def args(arm, dev):
     else:
         gn_flags += 'is_official_build=true\n'
 
-    winsparkle_ed_key = os.environ.get('WINSPARKLE_ED_KEY', '')
+    winsparkle_ed_key = os.environ.get('WINSPARKLE_ED_KEY', '').strip()
+    key_file = Path(__file__).resolve().parent.parent / 'firefox' / 'update_public_key.txt'
+    if not winsparkle_ed_key and key_file.exists():
+        winsparkle_ed_key = key_file.read_text(encoding='utf-8').strip()
     authenticode_org = os.environ.get('WINSPARKLE_AUTHENTICODE_ORG', '')
-    if winsparkle_ed_key and authenticode_org:
+    # Without an Authenticode organization, updates are verified by their
+    # EdDSA signature alone (see patches/helium/firefox/self-update.patch).
+    if winsparkle_ed_key:
         gn_flags += 'enable_winsparkle=true\n'
         gn_flags += f'winsparkle_ed_key="{winsparkle_ed_key}"\n'
-        gn_flags += f'winsparkle_authenticode_org="{authenticode_org}"\n'
+        if authenticode_org:
+            gn_flags += f'winsparkle_authenticode_org="{authenticode_org}"\n'
 
     return gn_flags
 

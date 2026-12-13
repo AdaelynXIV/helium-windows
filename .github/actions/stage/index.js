@@ -128,10 +128,7 @@ async function run() {
         }
 
         const { exitCode, stdout } = await exec.getExecOutput('python', [
-            'helium-chromium\\utils\\helium_version.py',
-            '--print',
-            '--tree', 'helium-chromium',
-            '--platform-tree', '.'
+            'scripts\\fork_version.py',
         ]);
 
         if (exitCode !== 0) throw `failed getting version: ${exitCode}`;

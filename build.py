@@ -38,6 +38,11 @@ EARLY_TARGETS = [
     '../../chrome/browser/ui/views/extensions/extensions_menu_main_page_view.cc^',
     '../../chrome/browser/ui/webui/extensions/extensions_ui.cc^',
     'chrome/browser/resources/extensions:build_ts',
+    '../../chrome/browser/extensions/firefox/xpi_navigation_throttle.cc^',
+    '../../chrome/browser/chrome_content_browser_client_navigation_throttles.cc^',
+    '../../chrome/browser/ui/extensions/extensions_toolbar_view_model.cc^',
+    '../../chrome/app/chrome_main_delegate.cc^',
+    '../../components/helium_services/helium_services_helpers.cc^',
 ]
 
 

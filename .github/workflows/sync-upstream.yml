@@ -1,0 +1,48 @@
+name: Follow upstream Helium
+# Every day, merge new upstream Helium for Windows changes (which also bump
+# the Helium version this builds), then build and publish a release that
+# installed copies of Helium with Firefox Support update to.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Merge upstream
+        id: merge
+        shell: bash
+        run: |
+          git config user.name "Austris"
+          git config user.email "33211656+AdaelynXIV@users.noreply.github.com"
+          git remote add upstream https://github.com/imputnet/helium-windows.git
+          git fetch upstream main
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Already includes upstream."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # A conflict stops here; the Firefox changes then need updating by
+          # hand before the next release.
+          git merge --no-edit upstream/main -m "Merge upstream Helium for Windows"
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # Pushes made with this workflow's token don't start other workflows,
+      # so start the build directly.
+      - name: Build and release
+        if: steps.merge.outputs.changed == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run main.yml --ref main -f do-release=true
