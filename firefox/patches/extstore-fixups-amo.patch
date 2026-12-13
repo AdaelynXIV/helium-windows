@@ -1,0 +1,30 @@
+--- a/components/extstore_fixups/manifest.json
++++ b/components/extstore_fixups/manifest.json
+@@ -20,6 +20,12 @@
+       "run_at": "document_start",
+       "world": "ISOLATED",
+       "js": [ "chrome-webstore.js" ]
++    },
++    {
++      "matches": [ "https://addons.mozilla.org/*" ],
++      "run_at": "document_idle",
++      "world": "ISOLATED",
++      "js": [ "addons-mozilla.js" ]
+     }
+   ]
+ }
+--- a/components/extstore_fixups/BUILD.gn
++++ b/components/extstore_fixups/BUILD.gn
+@@ -18,6 +18,12 @@ generate_grd("extstore_fixups_grd") {
+         "manifest.json",
+         "chrome-webstore.js",
+         "chrome-webstore-main.js",
++        "addons-mozilla.js",
++
++        # Not content scripts: copied into converted Firefox add-ons by
++        # //chrome/browser/extensions/firefox.
++        "browser-polyfill.js",
++        "firefox-compat.js",
+     ]
+ }
+ 

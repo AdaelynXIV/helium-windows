@@ -13,7 +13,7 @@ on:
       do-release:
         required: false
         type: boolean
-        description: 'Create a release after build is done'
+        description: 'Publish a release that installed copies update to'
         default: false
 
 permissions:
@@ -46,24 +46,38 @@ jobs:
       arch: ${{ matrix.arch }}
       runs-on: ${{ inputs.runner || 'windows-2025' }}
 
+  # Pushes to main publish a release too, so that installed copies update to
+  # every change. A version that is already released is uploaded again.
   publish-release:
     needs: build
-    if: ${{ inputs.do-release }}
+    if: ${{ inputs.do-release || github.event_name == 'push' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      HAS_SIGNING_KEY: ${{ secrets.WINSPARKLE_PRIVATE_KEY != '' }}
     steps:
+      - name: Check for the update signing key
+        if: env.HAS_SIGNING_KEY != 'true'
+        shell: bash
+        run: |
+          echo "::warning::WINSPARKLE_PRIVATE_KEY isn't set, so no release is published."
       - uses: actions/checkout@v4
+        if: env.HAS_SIGNING_KEY == 'true'
         with:
           submodules: true
           fetch-depth: 0
           fetch-tags: true
       - name: Get release version
+        if: env.HAS_SIGNING_KEY == 'true'
         id: version
         shell: bash
         run: |
-          version=$(python3 helium-chromium/utils/helium_version.py --print --tree helium-chromium --platform-tree .)
+          version=$(python3 scripts/fork_version.py)
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: ./.github/actions/release
+      - uses: ./.github/actions/release-fork
+        if: env.HAS_SIGNING_KEY == 'true'
         with:
           version: ${{ steps.version.outputs.version }}
+          private-key: ${{ secrets.WINSPARKLE_PRIVATE_KEY }}
+          token: ${{ github.token }}

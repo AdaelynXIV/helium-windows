@@ -1,0 +1,122 @@
+--- a/chrome/app/chrome_main_delegate.cc
++++ b/chrome/app/chrome_main_delegate.cc
+@@ -17,6 +17,7 @@
+ #include "base/dcheck_is_on.h"
+ #include "base/features.h"
+ #include "base/files/file_path.h"
++#include "base/files/file_enumerator.h"
+ #include "base/files/file_util.h"
+ #include "base/functional/bind.h"
+ #include "base/i18n/icubridge/default_icu_locale.h"
+@@ -101,6 +102,8 @@
+ #endif
+ 
+ #if BUILDFLAG(IS_WIN)
++#include <windows.h>
++
+ #include <malloc.h>
+ 
+ #include <algorithm>
+@@ -852,6 +855,89 @@ bool IsHangWatcherCrashReportingEnabled(
+   return canary_dev_beta || base::ShouldRecordSubsampledMetric(0.01);
+ }
+ 
++#if BUILDFLAG(IS_WIN) && !defined(BUILDING_CHROME_RENDERER)
++// Helium with Firefox Support: directories of a profile that only hold data
++// the browser rebuilds, so they aren't copied from Helium.
++constexpr const wchar_t* kUncopiedProfileDirs[] = {
++    L"BrowserMetrics",       L"Cache",
++    L"CacheStorage",         L"Code Cache",
++    L"component_crx_cache",  L"Crashpad",
++    L"DawnGraphiteCache",    L"DawnWebGPUCache",
++    L"extensions_crx_cache", L"GPUCache",
++    L"GrShaderCache",        L"GraphiteDawnCache",
++    L"optimization_guide_model_store",
++    L"Safe Browsing",        L"ScriptCache",
++    L"ShaderCache",          L"Snapshots",
++};
++
++// Files that belong to the running browser, not to the profile.
++constexpr const wchar_t* kUncopiedProfileFiles[] = {
++    L"lockfile",
++    L"Last Browser",
++};
++
++void CopyProfileDirectory(const base::FilePath& source,
++                          const base::FilePath& target) {
++  if (!base::CreateDirectory(target)) {
++    return;
++  }
++  base::FileEnumerator entries(
++      source, /*recursive=*/false,
++      base::FileEnumerator::FILES | base::FileEnumerator::DIRECTORIES);
++  for (base::FilePath path = entries.Next(); !path.empty();
++       path = entries.Next()) {
++    const std::wstring name = path.BaseName().value();
++    if (entries.GetInfo().IsDirectory()) {
++      if (!std::ranges::contains(kUncopiedProfileDirs, name)) {
++        CopyProfileDirectory(path, target.Append(name));
++      }
++    } else if (!std::ranges::contains(kUncopiedProfileFiles, name)) {
++      // A file that can't be copied is left out rather than stopping the
++      // copy; the browser recreates what's missing.
++      base::CopyFile(path, target.Append(name));
++    }
++  }
++}
++
++// On first launch, starts from a copy of the user's Helium data, so that
++// passwords, extensions, bookmarks and settings carry over. Afterwards the two
++// browsers are independent.
++void MaybeCopyHeliumProfile() {
++  base::FilePath user_data_dir;
++  base::FilePath local_app_data;
++  if (!base::PathService::Get(chrome::DIR_USER_DATA, &user_data_dir) ||
++      !base::PathService::Get(base::DIR_LOCAL_APP_DATA, &local_app_data) ||
++      base::PathExists(user_data_dir.Append(chrome::kLocalStateFilename))) {
++    return;
++  }
++
++  const base::FilePath helium_data = local_app_data.Append(L"imput")
++                                         .Append(L"Helium")
++                                         .Append(L"User Data");
++  if (helium_data == user_data_dir ||
++      !base::PathExists(helium_data.Append(chrome::kLocalStateFilename))) {
++    return;
++  }
++
++  // Helium holds its lockfile while it runs, and its databases can't be
++  // copied consistently then.
++  while (base::PathExists(helium_data.Append(L"lockfile"))) {
++    const int choice = ::MessageBoxW(
++        nullptr,
++        L"Close Helium so that your passwords, extensions, bookmarks and "
++        L"settings can be copied into Helium with Firefox Support.\n\n"
++        L"Choose Retry once Helium is closed, or Cancel to start without "
++        L"them.",
++        L"Helium with Firefox Support", MB_RETRYCANCEL | MB_ICONINFORMATION);
++    if (choice != IDRETRY) {
++      return;
++    }
++  }
++
++  CopyProfileDirectory(helium_data, user_data_dir);
++}
++#endif  // BUILDFLAG(IS_WIN) && !defined(BUILDING_CHROME_RENDERER)
++
+ }  // namespace
+ 
+ #if BUILDFLAG(IS_ANDROID)
+@@ -1598,6 +1684,12 @@ void ChromeMainDelegate::PreSandboxStart
+     InitializeUserDataDir(base::CommandLine::ForCurrentProcess());
+   }
+ 
++#if BUILDFLAG(IS_WIN)
++  if (process_type.empty()) {
++    MaybeCopyHeliumProfile();
++  }
++#endif
++
+   // Register component_updater PathProvider after DIR_USER_DATA overridden by
+   // command line flags. Maybe move the chrome PathProvider down here also?
+   component_updater::RegisterPathProvider(chrome::DIR_COMPONENTS,

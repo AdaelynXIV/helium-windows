@@ -22,7 +22,11 @@ import prune_binaries
 import replace_resources
 from _common import ENCODING, get_logger
 
-from . import DOWNLOAD_CACHE, HELIUM_REPO, ROOT_DIR, SOURCE_TREE
+from . import DOWNLOAD_CACHE, HELIUM_REPO, ROOT_DIR, SOURCE_TREE, fork_version
+
+# Firefox add-on support: its own patches and added files, kept apart from
+# upstream's so that merging upstream changes doesn't conflict.
+FIREFOX_DIR = ROOT_DIR / 'firefox'
 
 _PATCH_BIN = SOURCE_TREE / 'third_party/git/usr/bin/patch.exe'
 
@@ -81,10 +85,16 @@ def mount(symlink=True):
 
     subprocess.run([*command, '-p', str(ROOT_DIR / 'patches'), str(SOURCE_TREE)], check=True)
 
+    # Then the files that Firefox add-on support adds.
+    subprocess.run([*command, '-d', str(FIREFOX_DIR / 'chromium'), '-p',
+                    str(FIREFOX_DIR / 'patches'), str(SOURCE_TREE)], check=True)
+
 
 def apply_patches():
-    """Apply the shared helium-chromium patches, then the Windows ones."""
-    for patches_dir in (HELIUM_REPO / 'patches', ROOT_DIR / 'patches'):
+    """Apply the shared helium-chromium patches, then the Windows ones, then
+    the ones for Firefox add-on support."""
+    for patches_dir in (HELIUM_REPO / 'patches', ROOT_DIR / 'patches',
+                        FIREFOX_DIR / 'patches'):
         patches.apply_patches(
             patches.generate_patches_from_series(patches_dir, resolve=True),
             SOURCE_TREE,
@@ -110,7 +120,7 @@ def substitute():
 
 def set_version():
     """Append Helium's version components to chrome/VERSION."""
-    version_parts = helium_version.get_version_parts(HELIUM_REPO, ROOT_DIR)
+    version_parts = fork_version.get_version_parts()
     chrome_version_path = SOURCE_TREE / 'chrome' / 'VERSION'
     helium_version.check_existing_version(chrome_version_path)
 
