@@ -33,6 +33,8 @@ on:
         value: ${{ jobs.build.outputs.version }}
 permissions:
   contents: read
+  # Read build artifacts from earlier runs.
+  actions: read
 env:
   WINSPARKLE_ED_KEY: ${{ vars.WINSPARKLE_ED_KEY }}
   WINSPARKLE_AUTHENTICODE_ORG: ${{ vars.WINSPARKLE_AUTHENTICODE_ORG }}
@@ -51,6 +53,11 @@ jobs:
       - uses: ./.github/actions/prepare-environment
       - uses: ./.github/actions/stage
         id: stage
+        env:
+          # Continue from the stage-2 output of run 48969057513, whose
+          # compile finished but whose packaging failed.
+          HELIUM_RESUME_RUN_ID: ${{ !inputs.from-artifact && '48969057513' || '' }}
+          HELIUM_RESUME_TOKEN: ${{ github.token }}
         with:
           arm: ${{ inputs.arch == 'arm64' }}
           from_artifact: ${{ inputs.from-artifact }}
