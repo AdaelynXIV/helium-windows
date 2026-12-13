@@ -18,6 +18,8 @@ on:
 
 permissions:
   contents: read
+  # Read build artifacts from earlier runs.
+  actions: read
 
 concurrency:
   group: build-${{ github.ref }}

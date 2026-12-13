@@ -71,6 +71,9 @@ runs:
       run: |
         if (-not $env:AZURE_TENANT_ID) {
           Write-Host 'No signing credentials: packaging unsigned.'
+          # The mini installer is rebuilt with pywin32 even when unsigned.
+          python -m pip install pywin32
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python signing.py --arch $env:TARGET_ARCH --unsigned
           exit $LASTEXITCODE
         }

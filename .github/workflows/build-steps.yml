@@ -27,6 +27,8 @@ on:
 
 permissions:
   contents: read
+  # Read build artifacts from earlier runs.
+  actions: read
 
 env:
   WINSPARKLE_ED_KEY: ${{ vars.WINSPARKLE_ED_KEY }}

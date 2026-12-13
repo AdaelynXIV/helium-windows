@@ -20,9 +20,24 @@ async function run() {
 
     const artifact = new DefaultArtifactClient();
     const artifactName = arm ? 'build-artifact-arm64' : 'build-artifact-x86_64';
-    if (from_artifact && !upload_final) {
-        const artifactInfo = await artifact.getArtifact(artifactName);
-        await artifact.downloadArtifact(artifactInfo.artifact.id, {path: 'D:\\helium-windows\\build'});
+    // HELIUM_RESUME_RUN_ID lets the first stage continue from the build
+    // artifact of an earlier run, instead of building from scratch.
+    const resumeRunId = Number(process.env.HELIUM_RESUME_RUN_ID) || 0;
+    const resume = !from_artifact && !upload_final && resumeRunId > 0;
+    if (resume)
+        console.log(`Resuming from the build artifact of run ${resumeRunId}`);
+
+    if ((from_artifact || resume) && !upload_final) {
+        const [repositoryOwner, repositoryName] = process.env.GITHUB_REPOSITORY.split('/');
+        const options = resume ? {findBy: {
+            token: process.env.HELIUM_RESUME_TOKEN,
+            workflowRunId: resumeRunId,
+            repositoryOwner,
+            repositoryName,
+        }} : {};
+        const artifactInfo = await artifact.getArtifact(artifactName, options);
+        await artifact.downloadArtifact(artifactInfo.artifact.id,
+            {path: 'D:\\helium-windows\\build', ...options});
         await exec.exec('7z', ['x', 'D:\\helium-windows\\build\\artifacts.zip',
             '-oD:\\helium-windows\\build', '-y']);
         await io.rmRF('D:\\helium-windows\\build\\artifacts.zip');
