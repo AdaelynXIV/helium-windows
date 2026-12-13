@@ -54,10 +54,8 @@ jobs:
       - uses: ./.github/actions/stage
         id: stage
         env:
-          # Continue from the stage-2 output of run 48969057513, whose
-          # compile finished but whose packaging failed.
-          HELIUM_RESUME_RUN_ID: ${{ !inputs.from-artifact && '48969057513' || '' }}
-          HELIUM_RESUME_TOKEN: ${{ github.token }}
+          # Lets the first stage start from an earlier run's build.
+          HELIUM_CACHE_TOKEN: ${{ github.token }}
         with:
           arm: ${{ inputs.arch == 'arm64' }}
           from_artifact: ${{ inputs.from-artifact }}

@@ -7,6 +7,42 @@ const glob = require('@actions/glob');
 const path = require('path');
 const os = require('os');
 
+const BUILD_DIR = 'D:\\helium-windows\\build';
+
+// Finds the newest build tree saved by an earlier run: the cache saved after
+// a finished build, or a stage artifact of an unfinished one.
+async function findBuildCache(token, names) {
+    let newest = null;
+    for (const name of names) {
+        const url = `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}` +
+            `/actions/artifacts?name=${name}&per_page=10`;
+        const response = await fetch(url, {headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github+json',
+        }});
+        if (!response.ok) {
+            console.log(`Listing ${name} artifacts failed: ${response.status}`);
+            continue;
+        }
+        const {artifacts} = await response.json();
+        for (const candidate of artifacts) {
+            if (candidate.expired || !candidate.workflow_run ||
+                String(candidate.workflow_run.id) === process.env.GITHUB_RUN_ID)
+                continue;
+            if (!newest || new Date(candidate.created_at) > new Date(newest.created_at))
+                newest = candidate;
+            break;
+        }
+    }
+    return newest;
+}
+
+async function downloadBuildTree(artifact, id, options) {
+    await artifact.downloadArtifact(id, {path: BUILD_DIR, ...options});
+    await exec.exec('7z', ['x', `${BUILD_DIR}\\artifacts.zip`, `-o${BUILD_DIR}`, '-y']);
+    await io.rmRF(`${BUILD_DIR}\\artifacts.zip`);
+}
+
 async function run() {
     const started_at = Number(process.env.HELIUM_JOB_STARTED_AT) || Math.floor(Date.now() / 1000);
 
@@ -20,30 +56,41 @@ async function run() {
 
     const artifact = new DefaultArtifactClient();
     const artifactName = arm ? 'build-artifact-arm64' : 'build-artifact-x86_64';
-    // HELIUM_RESUME_RUN_ID lets the first stage continue from the build
-    // artifact of an earlier run, instead of building from scratch.
-    const resumeRunId = Number(process.env.HELIUM_RESUME_RUN_ID) || 0;
-    const resume = !from_artifact && !upload_final && resumeRunId > 0;
-    if (resume)
-        console.log(`Resuming from the build artifact of run ${resumeRunId}`);
+    const cacheName = arm ? 'build-cache-arm64' : 'build-cache-x86_64';
+    const cacheToken = process.env.HELIUM_CACHE_TOKEN;
+    let fromCache = false;
 
-    if ((from_artifact || resume) && !upload_final) {
-        const [repositoryOwner, repositoryName] = process.env.GITHUB_REPOSITORY.split('/');
-        const options = resume ? {findBy: {
-            token: process.env.HELIUM_RESUME_TOKEN,
-            workflowRunId: resumeRunId,
-            repositoryOwner,
-            repositoryName,
-        }} : {};
-        const artifactInfo = await artifact.getArtifact(artifactName, options);
-        await artifact.downloadArtifact(artifactInfo.artifact.id,
-            {path: 'D:\\helium-windows\\build', ...options});
-        await exec.exec('7z', ['x', 'D:\\helium-windows\\build\\artifacts.zip',
-            '-oD:\\helium-windows\\build', '-y']);
-        await io.rmRF('D:\\helium-windows\\build\\artifacts.zip');
+    if (from_artifact && !upload_final) {
+        const artifactInfo = await artifact.getArtifact(artifactName);
+        await downloadBuildTree(artifact, artifactInfo.artifact.id, {});
+    } else if (!upload_final && cacheToken) {
+        // Start from an earlier run's build so only what changed is rebuilt.
+        // If anything goes wrong, build from scratch instead.
+        try {
+            const cache = await findBuildCache(cacheToken, [cacheName, artifactName]);
+            if (cache) {
+                console.log(`Starting from ${cache.name} of run ${cache.workflow_run.id}`);
+                const [repositoryOwner, repositoryName] =
+                    process.env.GITHUB_REPOSITORY.split('/');
+                await downloadBuildTree(artifact, cache.id, {findBy: {
+                    token: cacheToken,
+                    workflowRunId: cache.workflow_run.id,
+                    repositoryOwner,
+                    repositoryName,
+                }});
+                fromCache = true;
+            } else {
+                console.log('No earlier build found; building from scratch');
+            }
+        } catch (e) {
+            console.log(`Could not use an earlier build, building from scratch: ${e}`);
+            await io.rmRF(BUILD_DIR);
+        }
     }
 
     const args = ['build.py', '--ci', String(started_at)]
+    if (fromCache)
+        args.push('--refresh-source');
     if (process.env.HELIUM_BUILD_JOBS) {
         args.push('-j', process.env.HELIUM_BUILD_JOBS);
     } else if (process.env.RUNNER_ENVIRONMENT === 'github-hosted') {
@@ -111,6 +158,21 @@ async function run() {
     const package_here = retCode === 0 && core.getBooleanInput('package_here') &&
         Date.now() / 1000 - started_at < 5 * 60 * 60;
     core.setOutput('package_here', package_here);
+
+    // Keep the finished build so the next run only rebuilds what changed.
+    // Failing to save it only makes the next build slower.
+    if (package_here && cacheToken &&
+        Date.now() / 1000 - started_at < 5 * 60 * 60 - 30 * 60) {
+        try {
+            await exec.exec('7z', ['a', '-tzip', 'D:\\helium-windows\\artifacts.zip',
+                `${BUILD_DIR}\\src`, '-mx=3', '-mtc=on'], {ignoreReturnCode: true});
+            await artifact.uploadArtifact(cacheName, ['D:\\helium-windows\\artifacts.zip'],
+                'D:\\helium-windows', { retentionDays: 30, compressionLevel: 0 });
+            await io.rmRF('D:\\helium-windows\\artifacts.zip');
+        } catch (e) {
+            console.error(`Saving the build cache failed: ${e}`);
+        }
+    }
 
     if (!package_here && core.getBooleanInput('save_artifact')) {
         await exec.exec('7z', ['a', '-tzip', 'D:\\helium-windows\\artifacts.zip',
