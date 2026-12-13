@@ -146,7 +146,10 @@ def _files(tree):
             continue
         dirs[:] = [d for d in dirs if d != '__pycache__']
         for name in files:
-            yield rel / name
+            # Symbolic links only occur in test data, and can't be read like
+            # files on Windows.
+            if not (Path(root) / name).is_symlink():
+                yield rel / name
 
 
 def refresh_source(args):
@@ -168,8 +171,8 @@ def refresh_source(args):
     for rel in _files(SOURCE_TREE):
         fresh_file = SOURCE_TREE / rel
         cached_file = cached / rel
-        if (cached_file.is_file() and not fresh_file.is_symlink() and
-                filecmp.cmp(fresh_file, cached_file, shallow=False)):
+        if cached_file.is_file() and filecmp.cmp(fresh_file, cached_file,
+                                                 shallow=False):
             continue
         if cached_file.is_dir():
             shutil.rmtree(cached_file)
