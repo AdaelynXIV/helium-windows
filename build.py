@@ -13,7 +13,11 @@ Helium build script for Windows
 """
 
 import argparse
+import filecmp
+import os
+import shutil
 import time
+from pathlib import Path
 
 from scripts import DOWNLOAD_CACHE, OUT_DIR, SOURCE_TREE, gn, remoteexec, source
 from scripts.toolchain import make_tmp_paths
@@ -63,6 +67,13 @@ def parse_args():
         '--ci',
         type=int,
     )
+
+    parser.add_argument(
+        '--refresh-source',
+        action='store_true',
+        help=('The source tree is a cached, already built one: prepare a fresh '
+              'tree and copy only the files that changed into it, so that only '
+              'what changed is rebuilt'))
 
     parser.add_argument(
         '--arm',
@@ -125,15 +136,73 @@ def prepare_source(args):
     remoteexec.configure()
 
 
+def _files(tree):
+    """Yields the paths of the files in `tree`, relative to it, skipping
+    build output and Python caches."""
+    for root, dirs, files in os.walk(tree):
+        rel = Path(root).relative_to(tree)
+        if rel.parts[:1] == ('out',):
+            dirs[:] = []
+            continue
+        dirs[:] = [d for d in dirs if d != '__pycache__']
+        for name in files:
+            yield rel / name
+
+
+def refresh_source(args):
+    """Brings a cached, already built source tree up to date.
+
+    Preparing the source is deterministic, so a fresh tree is prepared next to
+    the cached one and only files whose contents differ are copied over.
+    Unchanged files keep their old timestamps, so the build only redoes what
+    the changes affect.
+    """
+    cached = SOURCE_TREE.with_name('src_cached')
+    if cached.exists():
+        shutil.rmtree(cached)
+    SOURCE_TREE.rename(cached)
+
+    prepare_source(args)
+
+    changed = 0
+    for rel in _files(SOURCE_TREE):
+        fresh_file = SOURCE_TREE / rel
+        cached_file = cached / rel
+        if (cached_file.is_file() and not fresh_file.is_symlink() and
+                filecmp.cmp(fresh_file, cached_file, shallow=False)):
+            continue
+        if cached_file.is_dir():
+            shutil.rmtree(cached_file)
+        elif cached_file.exists() or cached_file.is_symlink():
+            cached_file.unlink()
+        cached_file.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(fresh_file, cached_file)
+        changed += 1
+
+    removed = 0
+    for rel in list(_files(cached)):
+        if not (SOURCE_TREE / rel).exists():
+            (cached / rel).unlink()
+            removed += 1
+
+    print(f"Refreshed cached source tree: {changed} files changed, "
+          f"{removed} removed")
+    shutil.rmtree(SOURCE_TREE)
+    cached.rename(SOURCE_TREE)
+
+
 def main():
     """CLI Entrypoint"""
     args = parse_args()
 
-    # In CI, later stages resume from the previous stage's build tree.
-    if not args.ci or not (SOURCE_TREE / 'BUILD.gn').exists():
+    # In CI, later stages resume from the previous stage's build tree, and the
+    # first stage may start from an earlier run's build.
+    if args.refresh_source and (SOURCE_TREE / 'BUILD.gn').exists():
+        refresh_source(args)
+    elif not args.ci or not (SOURCE_TREE / 'BUILD.gn').exists():
         prepare_source(args)
 
-    if not args.ci or not OUT_DIR.exists():
+    if not args.ci or not OUT_DIR.exists() or args.refresh_source:
         gn.write_args(args.arm, args.dev)
 
     if not args.ci or not (OUT_DIR / 'build.ninja').exists():
