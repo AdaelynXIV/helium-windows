@@ -5,7 +5,7 @@
  
  #if defined(UPDATES_SUPPORTED)
 -constexpr std::string_view kUpdateBaseUrl = "https://updates.helium.computer/";
-+// Helium with Firefox Support updates from its own releases, which follow
++// Foxium updates from its own releases, which follow
 +// Helium's.
 +constexpr std::string_view kUpdateBaseUrl =
 +    "https://github.com/AdaelynXIV/helium-windows/releases/latest/download/";
@@ -25,7 +25,7 @@
                     const base::FilePath& path,
                     base::span<const uint8_t> bytes,
                     const std::string& signature_b64) {
-+  // Helium with Firefox Support: builds without a code-signing certificate
++  // Foxium: builds without a code-signing certificate
 +  // (no Authenticode organization configured) rely on the EdDSA signature
 +  // alone, made with the key that only the release workflow holds.
 +  if (std::size(HELIUM_AUTHENTICODE_ORG) <= 1) {

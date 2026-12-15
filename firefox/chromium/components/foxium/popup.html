@@ -1,0 +1,84 @@
+<!doctype html>
+<!-- Copyright 2026 The Helium Authors
+     You can use, redistribute, and/or modify this source code under
+     the terms of the GPL-3.0 license that can be found in the LICENSE file. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Foxium settings</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/32.png" alt="" width="20" height="20">
+    <h1>Foxium settings</h1>
+  </header>
+
+  <section id="dark">
+    <label class="row">
+      <span>
+        <span class="title">Dark mode on this site</span>
+        <span class="hint" id="dark-site">Not available on this page</span>
+      </span>
+      <input type="checkbox" class="switch" id="dark-toggle" disabled>
+    </label>
+    <details id="dark-list-wrap" hidden>
+      <summary>Sites with dark mode</summary>
+      <ul class="chips" id="dark-list"></ul>
+    </details>
+  </section>
+
+  <section id="mute">
+    <h2>Muted words</h2>
+    <p class="hint">Posts, videos and comments that mention these words are
+      hidden. A word also matches longer words starting with it, so
+      “fortnite” hides “#FortniteFest” too.</p>
+    <form id="word-form" class="add">
+      <input id="word-input" type="text" placeholder="Add a word or phrase"
+             autocomplete="off" maxlength="60">
+      <button type="submit">Add</button>
+    </form>
+    <ul class="chips" id="word-list"></ul>
+
+    <div class="sub">Hide them on</div>
+    <label class="row"><span class="title">YouTube</span>
+      <input type="checkbox" class="switch" data-site="youtube"></label>
+    <label class="row"><span class="title">Reddit</span>
+      <input type="checkbox" class="switch" data-site="reddit"></label>
+    <label class="row"><span class="title">X (Twitter)</span>
+      <input type="checkbox" class="switch" data-site="x"></label>
+
+    <label class="row">
+      <span>
+        <span class="title">Show a note where something was hidden</span>
+        <span class="hint">Click the note to show it anyway</span>
+      </span>
+      <input type="checkbox" class="switch" id="notice-toggle">
+    </label>
+  </section>
+
+  <section id="sponsor">
+    <label class="row">
+      <span>
+        <span class="title">Skip sponsors on YouTube</span>
+        <span class="hint">Segments from
+          <a href="https://sponsor.ajay.app/" target="_blank">SponsorBlock</a>
+        </span>
+      </span>
+      <input type="checkbox" class="switch" id="sponsor-toggle">
+    </label>
+    <div class="checks" id="sponsor-categories">
+      <label><input type="checkbox" value="sponsor"> Sponsors</label>
+      <label><input type="checkbox" value="selfpromo"> Self-promotion</label>
+      <label><input type="checkbox" value="interaction"> Subscribe reminders</label>
+      <label><input type="checkbox" value="intro"> Intros</label>
+      <label><input type="checkbox" value="outro"> End cards</label>
+      <label><input type="checkbox" value="preview"> Previews and recaps</label>
+      <label><input type="checkbox" value="filler"> Filler and tangents</label>
+      <label><input type="checkbox" value="music_offtopic"> Non-music in music videos</label>
+    </div>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>

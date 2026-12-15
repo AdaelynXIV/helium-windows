@@ -1,7 +1,8 @@
-# Helium with Firefox Support
+# Foxium
 
-This fork builds Helium for Windows with support for Firefox add-ons, as a
-separate app that installs next to Helium.
+Foxium builds Helium for Windows with support for Firefox add-ons, as a
+separate app that installs next to Helium. (It was first called "Helium with
+Firefox Support", which is still the name of its install and profile folders.)
 
 ## What it adds
 
@@ -13,12 +14,18 @@ separate app that installs next to Helium.
   menu and the pinned extension icons next to the address bar can show all
   extensions, only Chrome extensions or only Firefox add-ons. The page and menu
   link to the matching store.
-- **Separate app.** It installs as *Helium with Firefox Support*, with its own
+- **Separate app.** It installs as *Foxium*, with its own
   install folder, profile and Start menu entry, so it doesn't replace Helium.
 - **Your Helium data.** On first launch it copies Helium's profile: passwords,
   extensions, bookmarks and settings. If Helium is open, it asks you to close
   it first. After that, the two browsers are independent.
 - **No "download Firefox" banner** on addons.mozilla.org.
+- **Foxium settings.** A built-in extension (`firefox/chromium/components/foxium`,
+  loaded like Helium's built-in uBlock Origin) adds a button next to the
+  extensions button, pinned once on first run. It has muted words for YouTube,
+  Reddit and X, SponsorBlock sponsor skipping on YouTube, and dark mode per
+  site. Hidden items are only marked with an attribute and hidden by a
+  stylesheet, so the sites' own scripts keep working.
 - **Updates.** Every day, a workflow merges new upstream Helium for Windows
   changes and builds them. Each build of `main` is published as the latest
   release, and installed copies update themselves from it.
@@ -49,7 +56,6 @@ policy allows the site.
   update prompt. Bump the minor part for the fork's own changes.
 - `firefox/revision.txt`: added to the build version (see
   `scripts/fork_version.py`); bump it with every fork release.
-  Bump it to release a change before upstream's next version.
 
 Keeping these apart from upstream's files means that merging upstream changes
 rarely conflicts.

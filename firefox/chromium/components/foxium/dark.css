@@ -1,0 +1,26 @@
+/* Copyright 2026 The Helium Authors
+ * You can use, redistribute, and/or modify this source code under
+ * the terms of the GPL-3.0 license that can be found in the LICENSE file. */
+
+/* Foxium's dark mode for a site: inverts the page's colours, keeping hues,
+ * and inverts pictures and videos back so they look as they should. */
+
+/* Turning dark mode off for an open page sets data-foxium-light, because an
+ * extension can't take back a stylesheet that it registered for page loads. */
+
+html:not([data-foxium-light]) {
+  filter: invert(1) hue-rotate(180deg) !important;
+  background-color: #fff !important;
+}
+
+html:not([data-foxium-light]) :is(img, picture, video, canvas, iframe, embed,
+                                  object, svg image,
+                                  [style*="background-image"]) {
+  filter: invert(1) hue-rotate(180deg) !important;
+}
+
+/* Pictures inside an element that was already inverted back. */
+html:not([data-foxium-light]) :is([style*="background-image"] img,
+                                  picture img) {
+  filter: none !important;
+}
