@@ -3,6 +3,7 @@ firefox-extension-support.patch
 firefox-extension-switch.patch
 firefox-extension-install-throttle.patch
 firefox-extension-toolbar-filter.patch
+firefox-extension-menu-filter.patch
 separate-install.patch
 copy-helium-profile.patch
 self-update.patch

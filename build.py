@@ -36,6 +36,7 @@ EARLY_TARGETS = [
     '../../chrome/browser/extensions/api/developer_private/extension_info_generator.cc^',
     '../../chrome/browser/extensions/api/developer_private/developer_private_event_router.cc^',
     '../../chrome/browser/ui/views/extensions/extensions_menu_main_page_view.cc^',
+    '../../chrome/browser/ui/views/extensions/extensions_menu_view.cc^',
     '../../chrome/browser/ui/webui/extensions/extensions_ui.cc^',
     'chrome/browser/resources/extensions:build_ts',
     '../../chrome/browser/extensions/firefox/xpi_navigation_throttle.cc^',
