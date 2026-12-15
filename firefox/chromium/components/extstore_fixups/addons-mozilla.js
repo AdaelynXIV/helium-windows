@@ -5,8 +5,22 @@
 // On addons.mozilla.org, turns the "Download Firefox" button of an extension
 // into an "Add to Helium" button. It links to the add-on's .xpi file, which
 // Helium converts and offers to install when the download finishes.
+// Also hides the banner telling visitors that they need Firefox.
 
 (() => {
+  // A stylesheet rather than DOM changes, so the site's framework, which owns
+  // the banner's nodes, keeps working. Re-added if the page drops it.
+  const hideFirefoxBanner = () => {
+    if (document.getElementById('helium-amo-fixups')) {
+      return;
+    }
+    const style = document.createElement('style');
+    style.id = 'helium-amo-fixups';
+    style.textContent =
+        '.GetFirefoxBanner, #GetFirefoxBanner-notice { display: none !important; }';
+    (document.head || document.documentElement).appendChild(style);
+  };
+
   const XPI_LINK_SELECTOR = 'a[href*="/firefox/downloads/file/"][href$=".xpi"]';
   const FIREFOX_HOSTS = new Set(['firefox.com', 'www.firefox.com',
                                  'mozilla.org', 'www.mozilla.org']);
@@ -54,6 +68,7 @@
   };
 
   const update = async () => {
+    hideFirefoxBanner();
     const slug = location.pathname.match(/\/addon\/([^/]+)/)?.[1];
     const xpiLink = document.querySelector(XPI_LINK_SELECTOR);
     if (!slug || !xpiLink) {
