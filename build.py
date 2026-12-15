@@ -189,12 +189,16 @@ def refresh_source(args):
 
     removed = 0
     for rel in list(_files(cached)):
+        # The PGO profile is downloaded later, by gn.write_args(), which keeps
+        # the cached copy (and its timestamp) if it is unchanged.
+        if rel == gn.PGO_PROFILE:
+            continue
         if not (SOURCE_TREE / rel).exists():
             (cached / rel).unlink()
             removed += 1
 
     print(f"Refreshed cached source tree: {changed} files changed, "
-          f"{removed} removed")
+          f"{removed} removed", flush=True)
     shutil.rmtree(SOURCE_TREE)
     cached.rename(SOURCE_TREE)
 

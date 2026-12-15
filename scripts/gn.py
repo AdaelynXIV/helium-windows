@@ -7,6 +7,7 @@
 # found in the LICENSE file.
 """Configuring and compiling the prepared source tree."""
 
+import filecmp
 import os
 import shutil
 import subprocess
@@ -21,6 +22,9 @@ from .toolchain import run_build_process
 # An instrumented build is only run to train a PGO profile.
 PGO_INSTRUMENT = bool(os.environ.get('HELIUM_PGO_INSTRUMENT'))
 
+# Helium's published PGO profile, downloaded into the source tree.
+PGO_PROFILE = Path('chrome') / 'build' / 'pgo_profiles' / 'helium.profdata'
+
 # Finish all release targets before signing. Siso can replace signed outputs
 # if it is invoked again to build their dependents (the mini installer).
 RELEASE_TARGETS = ('chrome', 'chromedriver', 'setup', 'mini_installer')
@@ -30,13 +34,23 @@ if PGO_INSTRUMENT:
 
 def fetch_pgo_profile(arm):
     """Download Helium's own PGO profile, and return whether one is published."""
-    profile = SOURCE_TREE / 'chrome' / 'build' / 'pgo_profiles' / 'helium.profdata'
-    profile.unlink(missing_ok=True)
+    profile = SOURCE_TREE / PGO_PROFILE
+    fresh = profile.with_name(profile.name + '.new')
+    fresh.unlink(missing_ok=True)
     subprocess.run([
         sys.executable, HELIUM_REPO / 'utils' / 'pgo_profile.py', '--id',
-        'windows-arm64' if arm else 'windows-x86_64', '-o', profile
+        'windows-arm64' if arm else 'windows-x86_64', '-o', fresh
     ], check=True)
-    return profile.exists()
+    if not fresh.exists():
+        profile.unlink(missing_ok=True)
+        return False
+    # Every compile reads the profile, so only replace it (and its timestamp)
+    # when it actually changed. Otherwise a cached build recompiles everything.
+    if profile.exists() and filecmp.cmp(fresh, profile, shallow=False):
+        fresh.unlink()
+    else:
+        fresh.replace(profile)
+    return True
 
 
 def args(arm, dev):
