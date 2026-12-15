@@ -24,7 +24,9 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 
 def main():
-    version, installer, release_url, output = sys.argv[1:]
+    version, installer, release_url, output = sys.argv[1:5]
+    # What the update prompt shows; the updater compares `version`.
+    display_version = sys.argv[5] if len(sys.argv) > 5 else version
     installer = Path(installer)
 
     key = os.environ.get('WINSPARKLE_PRIVATE_KEY', '').strip()
@@ -50,10 +52,10 @@ def main():
   <channel>
     <title>Helium with Firefox Support</title>
     <item>
-      <title>{escape(version)}</title>
+      <title>Helium with Firefox Support {escape(display_version)}</title>
       <pubDate>{email.utils.formatdate(usegmt=True)}</pubDate>
       <sparkle:version>{escape(version)}</sparkle:version>
-      <sparkle:shortVersionString>{escape(version)}</sparkle:shortVersionString>
+      <sparkle:shortVersionString>{escape(display_version)}</sparkle:shortVersionString>
       <enclosure url={quoteattr(url)}
                  sparkle:version={quoteattr(version)}
                  sparkle:os="windows-x64"

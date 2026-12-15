@@ -4,7 +4,13 @@ description: >
   appcast.xml that installed copies update from.
 inputs:
   version:
-    description: Version to use for the release and tag
+    description: Build version (what Windows and the updater compare)
+    required: true
+  fork-version:
+    description: The fork's own version, used for the release and its tag
+    required: true
+  helium-version:
+    description: The Helium version this release is based on
     required: true
   private-key:
     description: Base64 Ed25519 key that signs updates (WINSPARKLE_PRIVATE_KEY)
@@ -26,33 +32,46 @@ runs:
       env:
         WINSPARKLE_PRIVATE_KEY: ${{ inputs.private-key }}
         VERSION: ${{ inputs.version }}
+        FORK_VERSION: ${{ inputs.fork-version }}
       run: |
         python3 -m pip install --quiet cryptography
+        # Name the files after the fork's version.
+        cd release-artifacts
+        for f in helium_${VERSION}_*; do
+          mv "$f" "helium-firefox-${FORK_VERSION}_${f#helium_${VERSION}_}"
+        done
+        cd ..
         mini=$(ls release-artifacts/*-mini-installer.exe | head -1)
         python3 .github/scripts/make_appcast.py "$VERSION" "$mini" \
-          "https://github.com/${GITHUB_REPOSITORY}/releases/download/$VERSION" \
-          release-artifacts/appcast.xml
+          "https://github.com/${GITHUB_REPOSITORY}/releases/download/v$FORK_VERSION" \
+          release-artifacts/appcast.xml "$FORK_VERSION"
 
     - name: Publish release
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.token }}
         VERSION: ${{ inputs.version }}
+        FORK_VERSION: ${{ inputs.fork-version }}
+        HELIUM_VERSION: ${{ inputs.helium-version }}
       run: |
+        tag="v$FORK_VERSION"
         {
-          echo "Helium $VERSION with Firefox add-on support."
+          echo "**Helium with Firefox Support $FORK_VERSION**: the Helium browser"
+          echo "with support for Firefox add-ons from addons.mozilla.org, next to"
+          echo "Chrome extensions. Based on Helium $HELIUM_VERSION (build $VERSION)."
           echo
-          echo "Download **helium_${VERSION}_x64-installer.exe** to install."
-          echo "It installs next to Helium as *Helium with Firefox Support*;"
-          echo "installed copies update themselves from these releases."
+          echo "Download **helium-firefox-${FORK_VERSION}_x64-installer.exe** to install."
+          echo "It installs next to Helium as a separate app and copies your Helium"
+          echo "profile on first launch. Installed copies update themselves from"
+          echo "these releases."
           echo
           echo "Built by [this workflow run](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
         } > notes.md
-        if gh release view "$VERSION" >/dev/null 2>&1; then
-          gh release upload "$VERSION" release-artifacts/* --clobber
-          gh release edit "$VERSION" --latest --notes-file notes.md
+        title="Helium with Firefox Support $FORK_VERSION (Helium $HELIUM_VERSION)"
+        if gh release view "$tag" >/dev/null 2>&1; then
+          gh release upload "$tag" release-artifacts/* --clobber
+          gh release edit "$tag" --latest --title "$title" --notes-file notes.md
         else
-          gh release create "$VERSION" release-artifacts/* \
-            --title "Helium with Firefox Support $VERSION" \
-            --notes-file notes.md --latest
+          gh release create "$tag" release-artifacts/* \
+            --title "$title" --notes-file notes.md --latest
         fi
