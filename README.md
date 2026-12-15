@@ -1,3 +1,31 @@
+# Helium with Firefox Support
+
+The [Helium](https://github.com/imputnet/helium) browser for Windows, with
+**Firefox add-on support**: install add-ons from
+[addons.mozilla.org](https://addons.mozilla.org/firefox/extensions/) next to
+your Chrome extensions.
+
+**[Download the latest release](../../releases/latest)** and run
+`helium-firefox-<version>_x64-installer.exe`.
+
+- Click **Add to Helium** on an add-on's page at addons.mozilla.org. Helium
+  converts it and installs it after the usual permission prompt.
+- Switch between all extensions, Chrome extensions and Firefox add-ons in the
+  extensions menu, on the Extensions page and in the toolbar.
+- Installs next to Helium as a separate app, and copies your Helium profile
+  (passwords, extensions, bookmarks, settings) on first launch.
+- Updates itself, following each Helium release.
+
+Releases have their own version (like 1.1.0) and name the Helium version they
+are based on. See [firefox/README.md](firefox/README.md) for how it works and
+which add-ons can't be converted.
+
+This is an unofficial fork, not made or supported by the Helium team. The
+installer isn't code-signed, so Windows SmartScreen warns about it: choose
+**More info**, then **Run anyway**.
+
+---
+
 # helium-windows
 
 Windows packaging for [Helium](https://github.com/imputnet/helium).

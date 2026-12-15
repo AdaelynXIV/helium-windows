@@ -18,6 +18,7 @@ separate app that installs next to Helium.
 - **Your Helium data.** On first launch it copies Helium's profile: passwords,
   extensions, bookmarks and settings. If Helium is open, it asks you to close
   it first. After that, the two browsers are independent.
+- **No "download Firefox" banner** on addons.mozilla.org.
 - **Updates.** Every day, a workflow merges new upstream Helium for Windows
   changes and builds them. Each build of `main` is published as the latest
   release, and installed copies update themselves from it.
@@ -44,7 +45,10 @@ policy allows the site.
 - `firefox/patches/`: patches applied after Helium's and Helium for Windows',
   listed in `firefox/patches/series`.
 - `firefox/chromium/`: files added to the Chromium source tree.
-- `firefox/revision.txt`: added to the version (see `scripts/fork_version.py`).
+- `firefox/version.txt`: the fork's own version, shown on releases and in the
+  update prompt. Bump the minor part for the fork's own changes.
+- `firefox/revision.txt`: added to the build version (see
+  `scripts/fork_version.py`); bump it with every fork release.
   Bump it to release a change before upstream's next version.
 
 Keeping these apart from upstream's files means that merging upstream changes

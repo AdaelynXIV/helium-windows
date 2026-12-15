@@ -73,11 +73,14 @@ jobs:
         id: version
         shell: bash
         run: |
-          version=$(python3 scripts/fork_version.py)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "version=$(python3 scripts/fork_version.py)" >> "$GITHUB_OUTPUT"
+          echo "fork=$(python3 scripts/fork_version.py --fork)" >> "$GITHUB_OUTPUT"
+          echo "helium=$(python3 scripts/fork_version.py --helium)" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/release-fork
         if: env.HAS_SIGNING_KEY == 'true'
         with:
           version: ${{ steps.version.outputs.version }}
+          fork-version: ${{ steps.version.outputs.fork }}
+          helium-version: ${{ steps.version.outputs.helium }}
           private-key: ${{ secrets.WINSPARKLE_PRIVATE_KEY }}
           token: ${{ github.token }}

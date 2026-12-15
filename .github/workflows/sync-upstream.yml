@@ -35,6 +35,10 @@ jobs:
           # A conflict stops here; the Firefox changes then need updating by
           # hand before the next release.
           git merge --no-edit upstream/main -m "Merge upstream Helium for Windows"
+          # An upstream-only release bumps the patch part of the fork's version.
+          IFS=. read -r major minor patch < firefox/version.txt
+          echo "$major.$minor.$((patch + 1))" > firefox/version.txt
+          git commit -am "Helium with Firefox Support $major.$minor.$((patch + 1))"
           git push origin HEAD:main
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
