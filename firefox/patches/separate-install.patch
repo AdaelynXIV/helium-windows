@@ -5,8 +5,8 @@
  // The brand-specific product name to be included as a component of the install
  // and user data directory paths.
 -inline constexpr wchar_t kProductPathName[] = L"Helium";
-+// Helium with Firefox Support installs next to Helium, with its own install
-+// folder, profile, registry keys and COM classes.
++// Foxium installs next to Helium, with its own install folder, profile,
++// registry keys and COM classes. The folder keeps the fork's first name.
 +inline constexpr wchar_t kProductPathName[] = L"Helium with Firefox Support";
  
  // The brand-specific safe browsing client name.
@@ -21,7 +21,7 @@
 -        .browser_prog_id_prefix = L"HeliumHTM",  // Browser ProgID prefix.
 +            L"{894CD735-D4BF-4A28-BAFB-FEF07F16B793}",
 +        .base_app_name =
-+            L"Helium with Firefox Support",  // A distinct base_app_name.
++            L"Foxium",  // A distinct base_app_name.
 +        .base_app_id = L"HeliumFirefox",     // A distinct base_app_id.
 +        .browser_prog_id_prefix = L"HeliumFxHTM",  // Browser ProgID prefix.
          .browser_prog_id_description =
@@ -29,13 +29,13 @@
 -        .direct_launch_url_scheme = "helium",
 -        .pdf_prog_id_prefix = L"HeliumPDF",  // PDF ProgID prefix.
 +            // Browser ProgID description.
-+            L"Helium with Firefox Support HTML Document",
++            L"Foxium HTML Document",
 +        .direct_launch_url_scheme = "helium-firefox",
 +        .pdf_prog_id_prefix = L"HeliumFxPDF",  // PDF ProgID prefix.
          .pdf_prog_id_description =
 -            L"Helium PDF Document",  // PDF ProgID description.
 +            // PDF ProgID description.
-+            L"Helium with Firefox Support PDF Document",
++            L"Foxium PDF Document",
          .active_setup_guid =
 -            L"{FB68A146-637A-48C2-A0C4-1565DE45FEBD}",  // Active Setup
 +            L"{894CD735-D4BF-4A28-BAFB-FEF07F16B793}",  // Active Setup

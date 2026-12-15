@@ -22,7 +22,9 @@
 !include "FileFunc.nsh"
 
 ; --- Product Information ---
-!define PRODUCT_NAME "Helium with Firefox Support"
+!define PRODUCT_NAME "Foxium"
+; The install folder keeps the fork's first name (kProductPathName).
+!define PRODUCT_PATH_NAME "Helium with Firefox Support"
 !define PRODUCT_PUBLISHER "imput"
 !define PRODUCT_COMPANY_PATH "imput"
 !define PRODUCT_GUID "{FB68A146-637A-48C2-A0C4-1565DE45FEBD}"
@@ -167,7 +169,7 @@ Function .onInit
 
   ; Check for existing system-wide installation
   StrCpy $SystemInstallExists "0"
-  ${If} ${FileExists} "$PROGRAMFILES64\${PRODUCT_COMPANY_PATH}\${PRODUCT_NAME}\Application\chrome.exe"
+  ${If} ${FileExists} "$PROGRAMFILES64\${PRODUCT_COMPANY_PATH}\${PRODUCT_PATH_NAME}\Application\chrome.exe"
     StrCpy $SystemInstallExists "1"
     StrCpy $InstallType "system"
   ${EndIf}
@@ -327,8 +329,8 @@ SectionEnd
 
 Function LaunchHelium
   ${If} $InstallType == "system"
-    Exec '"$PROGRAMFILES64\${PRODUCT_COMPANY_PATH}\${PRODUCT_NAME}\Application\chrome.exe"'
+    Exec '"$PROGRAMFILES64\${PRODUCT_COMPANY_PATH}\${PRODUCT_PATH_NAME}\Application\chrome.exe"'
   ${Else}
-    Exec '"$LOCALAPPDATA\${PRODUCT_COMPANY_PATH}\${PRODUCT_NAME}\Application\chrome.exe"'
+    Exec '"$LOCALAPPDATA\${PRODUCT_COMPANY_PATH}\${PRODUCT_PATH_NAME}\Application\chrome.exe"'
   ${EndIf}
 FunctionEnd

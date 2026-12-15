@@ -1,7 +1,7 @@
 name: Follow upstream Helium
 # Every day, merge new upstream Helium for Windows changes (which also bump
 # the Helium version this builds), then build and publish a release that
-# installed copies of Helium with Firefox Support update to.
+# installed copies of Foxium update to.
 on:
   schedule:
     - cron: '17 3 * * *'
@@ -38,7 +38,7 @@ jobs:
           # An upstream-only release bumps the patch part of the fork's version.
           IFS=. read -r major minor patch < firefox/version.txt
           echo "$major.$minor.$((patch + 1))" > firefox/version.txt
-          git commit -am "Helium with Firefox Support $major.$minor.$((patch + 1))"
+          git commit -am "Foxium $major.$minor.$((patch + 1))"
           git push origin HEAD:main
           echo "changed=true" >> "$GITHUB_OUTPUT"
 

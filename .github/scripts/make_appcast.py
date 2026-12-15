@@ -4,7 +4,7 @@
 # the terms of the GPL-3.0 license that can be found in the LICENSE file.
 """Signs the mini installer for WinSparkle and writes the update feed.
 
-Helium with Firefox Support updates from its own GitHub releases. The browser
+Foxium updates from its own GitHub releases. The browser
 downloads appcast.xml from the latest release, then the mini installer it
 points to, and installs it only if its EdDSA signature verifies against the
 public key compiled into the build (WINSPARKLE_ED_KEY).
@@ -50,9 +50,9 @@ def main():
     feed = f'''<?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
-    <title>Helium with Firefox Support</title>
+    <title>Foxium</title>
     <item>
-      <title>Helium with Firefox Support {escape(display_version)}</title>
+      <title>Foxium {escape(display_version)}</title>
       <pubDate>{email.utils.formatdate(usegmt=True)}</pubDate>
       <sparkle:version>{escape(version)}</sparkle:version>
       <sparkle:shortVersionString>{escape(display_version)}</sparkle:shortVersionString>

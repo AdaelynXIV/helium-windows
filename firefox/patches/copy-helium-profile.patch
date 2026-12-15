@@ -22,7 +22,7 @@
  }
  
 +#if BUILDFLAG(IS_WIN) && !defined(BUILDING_CHROME_RENDERER)
-+// Helium with Firefox Support: directories of a profile that only hold data
++// Foxium: directories of a profile that only hold data
 +// the browser rebuilds, so they aren't copied from Helium.
 +constexpr const wchar_t* kUncopiedProfileDirs[] = {
 +    L"BrowserMetrics",       L"Cache",
@@ -91,10 +91,10 @@
 +    const int choice = ::MessageBoxW(
 +        nullptr,
 +        L"Close Helium so that your passwords, extensions, bookmarks and "
-+        L"settings can be copied into Helium with Firefox Support.\n\n"
++        L"settings can be copied into Foxium.\n\n"
 +        L"Choose Retry once Helium is closed, or Cancel to start without "
 +        L"them.",
-+        L"Helium with Firefox Support", MB_RETRYCANCEL | MB_ICONINFORMATION);
++        L"Foxium", MB_RETRYCANCEL | MB_ICONINFORMATION);
 +    if (choice != IDRETRY) {
 +      return;
 +    }

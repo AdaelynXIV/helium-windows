@@ -1,7 +1,7 @@
 # Copyright 2026 The Helium Authors
 # You can use, redistribute, and/or modify this source code under
 # the terms of the GPL-3.0 license that can be found in the LICENSE file.
-"""The versions of Helium with Firefox Support.
+"""The versions of Foxium.
 
 The fork's own version, in firefox/version.txt, is what releases and the
 update prompt show: the minor part is bumped for the fork's own changes, and

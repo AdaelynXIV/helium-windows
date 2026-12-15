@@ -1,0 +1,52 @@
+# Copyright 2026 The Helium Authors
+# You can use, redistribute, and/or modify this source code under
+# the terms of the GPL-3.0 license that can be found in the LICENSE file.
+
+# Foxium: the built-in extension behind the "Foxium settings" button (muted
+# words, sponsor skipping, dark mode per site).
+
+import("//tools/grit/grit_rule.gni")
+import("//ui/webui/resources/tools/generate_grd.gni")
+
+generated_grd = "$target_gen_dir/resources.grd"
+
+generate_grd("foxium_grd") {
+  out_grd = generated_grd
+
+  grd_prefix = "foxium"
+  resource_path_prefix = "foxium"
+
+  input_files_base_dir = rebase_path(".", "//")
+  input_files = [
+    "background.js",
+    "dark.css",
+    "icons/128.png",
+    "icons/16.png",
+    "icons/32.png",
+    "icons/48.png",
+    "manifest.json",
+    "matcher.js",
+    "mute.js",
+    "popup.css",
+    "popup.html",
+    "popup.js",
+    "sponsor.js",
+  ]
+}
+
+grit("foxium") {
+  source = generated_grd
+
+  # Required because the .grd is generated.
+  enable_input_discovery_for_gn_analyze = false
+  output_dir = "$target_gen_dir/resources"
+
+  outputs = [
+    "grit/foxium_resources.h",
+    "grit/foxium_resources_map.cc",
+    "grit/foxium_resources_map.h",
+    "foxium_resources.pak",
+  ]
+
+  deps = [ ":foxium_grd" ]
+}

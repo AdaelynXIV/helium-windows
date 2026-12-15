@@ -29,11 +29,13 @@
 #include "crypto/sha2.h"
 #include "extensions/browser/crx_installer.h"
 #include "extensions/browser/extension_prefs.h"
+#include "extensions/browser/extension_registry.h"
 #include "extensions/browser/extension_creator.h"
 #include "extensions/browser/install/crx_install_error.h"
 #include "extensions/browser/load_error_reporter.h"
 #include "extensions/browser/pref_types.h"
 #include "extensions/common/extension.h"
+#include "extensions/common/manifest.h"
 #include "ui/base/resource/resource_bundle.h"
 #include "url/url_constants.h"
 
@@ -148,6 +150,13 @@ base::CallbackListSubscription AddExtensionKindFilterCallback(
 bool MatchesExtensionKindFilter(content::BrowserContext* context,
                                 const extensions::ExtensionId& id) {
   if (g_extension_kind_filter == ExtensionKindFilter::kAll) {
+    return true;
+  }
+  // Built-in extensions, like Foxium settings, are always shown.
+  const extensions::Extension* extension =
+      extensions::ExtensionRegistry::Get(context)->GetInstalledExtension(id);
+  if (extension &&
+      extensions::Manifest::IsComponentLocation(extension->location())) {
     return true;
   }
   return IsFirefoxAddon(context, id) ==

@@ -1,4 +1,4 @@
-name: Publish Helium with Firefox Support release
+name: Publish Foxium release
 description: >
   Publish the x64 packages as the latest GitHub release, with a signed
   appcast.xml that installed copies update from.
@@ -38,7 +38,7 @@ runs:
         # Name the files after the fork's version.
         cd release-artifacts
         for f in helium_${VERSION}_*; do
-          mv "$f" "helium-firefox-${FORK_VERSION}_${f#helium_${VERSION}_}"
+          mv "$f" "foxium-${FORK_VERSION}_${f#helium_${VERSION}_}"
         done
         cd ..
         mini=$(ls release-artifacts/*-mini-installer.exe | head -1)
@@ -56,18 +56,19 @@ runs:
       run: |
         tag="v$FORK_VERSION"
         {
-          echo "**Helium with Firefox Support $FORK_VERSION**: the Helium browser"
-          echo "with support for Firefox add-ons from addons.mozilla.org, next to"
-          echo "Chrome extensions. Based on Helium $HELIUM_VERSION (build $VERSION)."
+          echo "**Foxium $FORK_VERSION**: the Helium browser with Firefox add-ons"
+          echo "from addons.mozilla.org next to Chrome extensions, plus muted words,"
+          echo "sponsor skipping and dark mode per site. Based on Helium"
+          echo "$HELIUM_VERSION (build $VERSION)."
           echo
-          echo "Download **helium-firefox-${FORK_VERSION}_x64-installer.exe** to install."
+          echo "Download **foxium-${FORK_VERSION}_x64-installer.exe** to install."
           echo "It installs next to Helium as a separate app and copies your Helium"
           echo "profile on first launch. Installed copies update themselves from"
           echo "these releases."
           echo
           echo "Built by [this workflow run](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
         } > notes.md
-        title="Helium with Firefox Support $FORK_VERSION (Helium $HELIUM_VERSION)"
+        title="Foxium $FORK_VERSION (Helium $HELIUM_VERSION)"
         if gh release view "$tag" >/dev/null 2>&1; then
           gh release upload "$tag" release-artifacts/* --clobber
           gh release edit "$tag" --latest --title "$title" --notes-file notes.md

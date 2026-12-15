@@ -7,3 +7,4 @@ firefox-extension-menu-filter.patch
 separate-install.patch
 copy-helium-profile.patch
 self-update.patch
+foxium.patch
