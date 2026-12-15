@@ -1,0 +1,223 @@
+--- a/chrome/browser/ui/views/extensions/extensions_menu_view.cc
++++ b/chrome/browser/ui/views/extensions/extensions_menu_view.cc
+@@ -10,6 +10,8 @@
+ #include "base/check_deref.h"
+ #include "base/feature_list.h"
+ #include "base/i18n/case_conversion.h"
++#include "chrome/browser/extensions/firefox/xpi_installer.h"
++#include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/chrome_pages.h"
+ #include "chrome/browser/ui/extensions/extension_action_view_model.h"
+@@ -36,12 +38,16 @@
+ #include "ui/views/border.h"
+ #include "ui/views/controls/label.h"
+ #include "ui/views/controls/scroll_view.h"
++#include "ui/views/controls/button/md_text_button.h"
+ #include "ui/views/controls/separator.h"
++#include "ui/base/window_open_disposition.h"
+ #include "ui/views/layout/box_layout.h"
++#include "ui/views/layout/box_layout_view.h"
+ #include "ui/views/layout/flex_layout.h"
+ #include "ui/views/style/typography.h"
+ #include "ui/views/view_class_properties.h"
+ #include "ui/views/view_utils.h"
++#include "url/gurl.h"
+ 
+ namespace {
+ // If true, allows more than one instance of the ExtensionsMenuView, which may
+@@ -51,6 +57,12 @@
+ ExtensionsMenuView* g_extensions_dialog = nullptr;
+ 
+ constexpr int EXTENSIONS_SETTINGS_ID = 42;
++constexpr int GET_CHROME_EXTENSIONS_ID = 43;
++constexpr int GET_FIREFOX_ADDONS_ID = 44;
++
++constexpr char kChromeWebStoreUrl[] = "https://chromewebstore.google.com/";
++constexpr char kFirefoxAddonsUrl[] =
++    "https://addons.mozilla.org/firefox/extensions/";
+ 
+ bool CompareExtensionMenuItemViews(const ExtensionMenuItemView* a,
+                                    const ExtensionMenuItemView* b) {
+@@ -150,6 +162,8 @@
+ 
+   DCHECK(children().empty()) << "Populate() can only be called once!";
+ 
++  AddChildView(CreateKindSwitch());
++
+   auto extension_buttons = CreateExtensionButtonsContainer();
+ 
+   // This is set so that the extensions menu doesn't fall outside the monitor in
+@@ -197,6 +211,31 @@
+                             provider->GetDistanceMetric(
+                                 DISTANCE_EXTENSIONS_MENU_BUTTON_ICON_SIZE)));
+ 
++  for (bool firefox : {false, true}) {
++    auto store = CreateBubbleMenuItem(
++        firefox ? GET_FIREFOX_ADDONS_ID : GET_CHROME_EXTENSIONS_ID,
++        l10n_util::GetStringUTF16(firefox ? IDS_HELIUM_GET_FIREFOX_ADDONS
++                                          : IDS_HELIUM_GET_CHROME_EXTENSIONS),
++        base::BindRepeating(
++            [](BrowserWindowInterface* browser, bool firefox) {
++              browser->OpenGURL(
++                  GURL(firefox ? kFirefoxAddonsUrl : kChromeWebStoreUrl),
++                  WindowOpenDisposition::kNewForegroundTab);
++            },
++            browser_, firefox));
++    store->SetBorder(views::CreateEmptyBorder(gfx::Insets::VH(
++        store->GetInsets().top(), dialog_insets.left() + icon_spacing)));
++    store->SetImageLabelSpacing(store->GetImageLabelSpacing() + icon_spacing);
++    store->SetImageModel(
++        views::Button::STATE_NORMAL,
++        ui::ImageModel::FromVectorIcon(
++            vector_icons::kChromeExtensionIcon, ui::kColorIcon,
++            provider->GetDistanceMetric(
++                DISTANCE_EXTENSIONS_MENU_BUTTON_ICON_SIZE)));
++    (firefox ? firefox_store_button_ : chrome_store_button_) = store.get();
++    AddChildView(std::move(store));
++  }
++
+   manage_extensions_button_ = footer.get();
+   AddChildView(std::move(footer));
+ 
+@@ -206,11 +245,80 @@
+   }
+ 
+   SortMenuItemsByName();
+-  UpdateSectionVisibility();
++  ApplyKind();
++  kind_subscription_ = helium::firefox::AddExtensionKindFilterCallback(
++      base::BindRepeating(&ExtensionsMenuView::ApplyKind,
++                          base::Unretained(this)));
+ 
+   SanityCheck();
+ }
+ 
++std::unique_ptr<views::View> ExtensionsMenuView::CreateKindSwitch() {
++  const gfx::Insets dialog_insets =
++      views::LayoutProvider::Get()->GetInsetsMetric(
++          views::InsetsMetric::INSETS_DIALOG);
++  // "Chrome" is a brand name, kept out of the .grd files so that Helium's
++  // name substitution doesn't turn it into "Helium".
++  const std::array<std::u16string, 3> labels = {
++      l10n_util::GetStringUTF16(IDS_HELIUM_EXTENSION_KIND_ALL),
++      u"Chrome",
++      l10n_util::GetStringUTF16(IDS_HELIUM_EXTENSION_KIND_FIREFOX),
++  };
++
++  auto row = std::make_unique<views::BoxLayoutView>();
++  row->SetOrientation(views::BoxLayout::Orientation::kHorizontal);
++  row->SetBetweenChildSpacing(ChromeLayoutProvider::Get()->GetDistanceMetric(
++      views::DISTANCE_RELATED_BUTTON_HORIZONTAL));
++  row->SetInsideBorderInsets(gfx::Insets::TLBR(
++      ChromeLayoutProvider::Get()->GetDistanceMetric(
++          views::DISTANCE_CONTROL_LIST_VERTICAL),
++      dialog_insets.left(), 0, dialog_insets.right()));
++  for (size_t i = 0; i < labels.size(); ++i) {
++    kind_buttons_[i] = row->AddChildView(std::make_unique<views::MdTextButton>(
++        base::BindRepeating(
++            [](helium::firefox::ExtensionKindFilter kind) {
++              // Applied through the filter callback, in every window.
++              helium::firefox::SetExtensionKindFilter(kind);
++            },
++            static_cast<helium::firefox::ExtensionKindFilter>(i)),
++        labels[i]));
++  }
++  return row;
++}
++
++void ExtensionsMenuView::ApplyKind() {
++  const size_t kind =
++      static_cast<size_t>(helium::firefox::GetExtensionKindFilter());
++  for (size_t i = 0; i < kind_buttons_.size(); ++i) {
++    if (kind_buttons_[i]) {
++      kind_buttons_[i]->SetStyle(i == kind ? ui::ButtonStyle::kTonal
++                                           : ui::ButtonStyle::kText);
++    }
++  }
++  for (ExtensionMenuItemView* item : extensions_menu_items_) {
++    item->SetVisible(MatchesKind(item));
++  }
++  if (chrome_store_button_) {
++    chrome_store_button_->SetVisible(
++        kind != static_cast<size_t>(
++                    helium::firefox::ExtensionKindFilter::kFirefox));
++  }
++  if (firefox_store_button_) {
++    firefox_store_button_->SetVisible(
++        kind != static_cast<size_t>(
++                    helium::firefox::ExtensionKindFilter::kChrome));
++  }
++  UpdateSectionVisibility();
++  if (GetWidget()) {
++    SizeToContents();
++  }
++}
++
++bool ExtensionsMenuView::MatchesKind(const ExtensionMenuItemView* item) const {
++  return helium::firefox::MatchesExtensionKindFilter(
++      browser_->GetProfile(), item->view_model()->GetId());
++}
++
+ std::unique_ptr<views::View>
+ ExtensionsMenuView::CreateExtensionButtonsContainer() {
+   views::LayoutProvider* layout_provider = views::LayoutProvider::Get();
+@@ -330,6 +438,7 @@
+       browser_, std::move(model),
+       ToolbarActionsModel::CanShowActionsInToolbar(*browser_));
+   extensions_menu_items_.insert(item);
++  item->SetVisible(MatchesKind(item));
+   InsertMenuItem(item);
+   // Sanity check that the item was added.
+   CHECK(Contains(item), base::NotFatalUntil::M162);
+@@ -349,7 +458,10 @@
+ 
+ void ExtensionsMenuView::UpdateSectionVisibility() {
+   auto update_section = [](Section* section) {
+-    bool should_be_visible = !section->menu_items->children().empty();
++    // Helium: items filtered out by the extension kind switch are hidden.
++    bool should_be_visible = std::ranges::any_of(
++        section->menu_items->children(),
++        [](const views::View* item) { return item->GetVisible(); });
+     if (section->container->GetVisible() != should_be_visible) {
+       section->container->SetVisible(should_be_visible);
+     }
+--- a/chrome/browser/ui/views/extensions/extensions_menu_view.h
++++ b/chrome/browser/ui/views/extensions/extensions_menu_view.h
+@@ -23,12 +23,17 @@
+ #include "ui/views/bubble/bubble_dialog_delegate_view.h"
+ #include "ui/views/controls/button/label_button.h"
+ 
++#include <array>
++
++#include "base/callback_list.h"
++
+ namespace content {
+ class WebContents;
+ }  // namespace content
+ 
+ namespace views {
+ class Button;
++class MdTextButton;
+ class View;
+ }  // namespace views
+ 
+@@ -164,6 +169,18 @@
+ 
+   content::WebContents* GetActiveWebContents() const;
+ 
++  // Helium: the switch between all extensions, Chrome extensions and Firefox
++  // add-ons, shared with the extensions page and the toolbar.
++  std::unique_ptr<views::View> CreateKindSwitch();
++  // Shows the items and store buttons for the selected kind.
++  void ApplyKind();
++  bool MatchesKind(const ExtensionMenuItemView* item) const;
++
++  std::array<raw_ptr<views::MdTextButton>, 3> kind_buttons_{};
++  raw_ptr<views::LabelButton> chrome_store_button_ = nullptr;
++  raw_ptr<views::LabelButton> firefox_store_button_ = nullptr;
++  base::CallbackListSubscription kind_subscription_;
++
+   const raw_ptr<BrowserWindowInterface> browser_;
+   const raw_ref<ExtensionsContainer> extensions_container_;
+   const raw_ptr<ExtensionsContainerViews> extensions_container_views_;
