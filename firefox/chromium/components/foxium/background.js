@@ -5,6 +5,8 @@
 // Foxium's background worker: looks up sponsor segments, and turns dark mode
 // on and off for the sites the user chose.
 
+importScripts('settings.js');
+
 const SPONSORBLOCK_API = 'https://sponsor.ajay.app/api/skipSegments/';
 const DARK_SCRIPT_ID = 'foxium-dark-mode';
 
@@ -49,7 +51,34 @@ const fetchSegments = async (videoId, categories) => {
   return segments;
 };
 
+// Dislike counts, estimated by Return YouTube Dislike, by video.
+const dislikeCache = new Map();
+const fetchDislikes = async (videoId) => {
+  if (dislikeCache.has(videoId)) {
+    return dislikeCache.get(videoId);
+  }
+  try {
+    const response = await fetch(
+        `https://returnyoutubedislikeapi.com/votes?videoId=${videoId}`,
+        {credentials: 'omit'});
+    if (!response.ok) {
+      return null;
+    }
+    const {dislikes} = await response.json();
+    if (typeof dislikes === 'number') {
+      dislikeCache.set(videoId, dislikes);
+      return dislikes;
+    }
+  } catch {}
+  return null;
+};
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type === 'foxium-dislikes' &&
+      /^[\w-]{11}$/.test(message.videoId || '')) {
+    fetchDislikes(message.videoId).then((dislikes) => sendResponse({dislikes}));
+    return true;
+  }
   if (message?.type === 'foxium-segments' &&
       /^[\w-]{11}$/.test(message.videoId || '')) {
     fetchSegments(message.videoId, message.categories || ['sponsor'])
@@ -134,11 +163,82 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }
 });
 
+// Auto picture-in-picture --------------------------------------------------
+
+// pip.js offers the browser a way to put the playing video in
+// picture-in-picture, which it uses when the tab is switched away from.
+const PIP_SCRIPT_ID = 'foxium-auto-pip';
+
+const syncPipScript = async (enabled) => {
+  const existing = await chrome.scripting.getRegisteredContentScripts(
+      {ids: [PIP_SCRIPT_ID]});
+  if (existing.length && !enabled) {
+    await chrome.scripting.unregisterContentScripts({ids: [PIP_SCRIPT_ID]});
+  } else if (!existing.length && enabled) {
+    await chrome.scripting.registerContentScripts([{
+      id: PIP_SCRIPT_ID,
+      matches: ['https://*/*'],
+      js: ['pip.js'],
+      world: 'MAIN',
+      runAt: 'document_start',
+      persistAcrossSessions: true,
+    }]);
+  }
+};
+
+// Open pages get the change too; pip.js reads the switch from an attribute.
+const updatePipTabs = async (enabled) => {
+  for (const tab of await chrome.tabs.query({url: 'https://*/*'})) {
+    try {
+      await chrome.scripting.executeScript({
+        target: {tabId: tab.id},
+        world: 'MAIN',
+        func: (on) => {
+          document.documentElement.toggleAttribute('data-foxium-no-pip', !on);
+        },
+        args: [enabled],
+      });
+      if (enabled) {
+        await chrome.scripting.executeScript(
+            {target: {tabId: tab.id}, world: 'MAIN', files: ['pip.js']});
+      }
+    } catch {}
+  }
+};
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.autoPip) {
+    const enabled = changes.autoPip.newValue !== false;
+    syncPipScript(enabled).then(() => updatePipTabs(enabled));
+  }
+});
+
+// Temporary mutes ------------------------------------------------------------
+
+const pruneMutes = () => {
+  chrome.storage.local.get(
+      {mutedWords: [], mutedAccounts: [], muteExpiry: {}}, (stored) => {
+        const changes = foxiumSettings.pruned(stored);
+        if (changes) {
+          chrome.storage.local.set(changes);
+        }
+      });
+};
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === 'foxium-prune-mutes') {
+    pruneMutes();
+  }
+});
+
 // Registered scripts can be lost when the browser updates, so register them
 // again whenever the browser starts.
 const restore = () => {
-  chrome.storage.local.get({darkSites: []},
-                           ({darkSites}) => syncDarkModeScripts(darkSites));
+  chrome.storage.local.get({darkSites: [], autoPip: true}, ({darkSites, autoPip}) => {
+    syncDarkModeScripts(darkSites);
+    syncPipScript(autoPip);
+  });
+  chrome.alarms.create('foxium-prune-mutes', {periodInMinutes: 15});
+  pruneMutes();
 };
 chrome.runtime.onStartup.addListener(restore);
 chrome.runtime.onInstalled.addListener(restore);

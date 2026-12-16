@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Copyright 2026 The Helium Authors
+     You can use, redistribute, and/or modify this source code under
+     the terms of the GPL-3.0 license that can be found in the LICENSE file. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Back up Foxium settings</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body class="page">
+  <header>
+    <img src="icons/32.png" alt="" width="20" height="20">
+    <h1>Back up or restore Foxium settings</h1>
+  </header>
+  <section>
+    <p class="hint">A backup holds your muted words and accounts, your YouTube
+      and X choices, and the sites with dark mode. Restoring one replaces your
+      current Foxium settings.</p>
+    <div class="actions">
+      <button type="button" id="backup">Save a backup</button>
+      <label class="secondary" for="restore-file">Restore from a file…</label>
+      <input type="file" id="restore-file" accept=".json,application/json"
+             hidden>
+    </div>
+    <p class="hint" id="status" role="status"></p>
+  </section>
+  <script src="settings.js"></script>
+  <script src="backup.js"></script>
+</body>
+</html>

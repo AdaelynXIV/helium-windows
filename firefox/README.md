@@ -22,9 +22,11 @@ Firefox Support", which is still the name of its install and profile folders.)
 - **No "download Firefox" banner** on addons.mozilla.org.
 - **Foxium settings.** A built-in extension (`firefox/chromium/components/foxium`,
   loaded like Helium's built-in uBlock Origin) adds a button next to the
-  extensions button, pinned once on first run. It has muted words for YouTube,
-  Reddit and X, SponsorBlock sponsor skipping on YouTube, and dark mode per
-  site. Hidden items are only marked with an attribute and hidden by a
+  extensions button, pinned once on first run. It has muted words and
+  accounts (optionally temporary) for YouTube, Reddit and X, YouTube and X
+  clean-ups (SponsorBlock, Shorts, autoplay, dislike counts; ads,
+  suggestions, the Following tab), dark mode per site, automatic
+  picture-in-picture, and backups of its settings. Hidden items are only marked with an attribute and hidden by a
   stylesheet, so the sites' own scripts keep working.
 - **Updates.** Every day, a workflow merges new upstream Helium for Windows
   changes and builds them. Each build of `main` is published as the latest

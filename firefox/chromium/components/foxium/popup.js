@@ -5,14 +5,8 @@
 // The "Foxium settings" menu, opened from its button next to the extensions
 // (puzzle piece) button. Settings are saved as soon as they change.
 
-const DEFAULTS = {
-  mutedWords: [],
-  muteSites: {youtube: true, reddit: true, x: true},
-  showNotice: true,
-  sponsorSkip: true,
-  sponsorCategories: ['sponsor', 'selfpromo', 'interaction'],
-  darkSites: [],
-};
+const {DEFAULTS, expiryKey, active} = foxiumSettings;
+const TABS = ['main', 'muted', 'youtube', 'x'];
 
 const $ = (id) => document.getElementById(id);
 let settings = structuredClone(DEFAULTS);
@@ -37,54 +31,89 @@ const siteHost = (url) => {
   }
 };
 
-const chip = (text, onRemove) => {
+const timeLeft = (until) => {
+  const hours = Math.max(1, Math.round((until - Date.now()) / 3600000));
+  return hours < 48 ? `${hours}h` : `${Math.round(hours / 24)}d`;
+};
+
+const chip = (text, onRemove, until) => {
   const li = document.createElement('li');
   const label = document.createElement('span');
   label.textContent = text;
+  li.append(label);
+  if (until) {
+    const left = document.createElement('span');
+    left.className = 'left';
+    left.textContent = timeLeft(until);
+    left.title = `Muted until ${new Date(until).toLocaleString()}`;
+    li.append(left);
+  }
   const remove = document.createElement('button');
   remove.type = 'button';
   remove.textContent = '×';
   remove.title = `Remove ${text}`;
   remove.addEventListener('click', onRemove);
-  li.append(label, remove);
+  li.append(remove);
   return li;
 };
 
-// Switches between the main page and the muted words page. The menu always
-// opens on the main page, so the list stays out of sight until asked for.
+// The menu always opens on the General tab, so the muted lists stay out of
+// sight until asked for.
 const showTab = (name) => {
-  for (const tab of ['main', 'muted']) {
-    $(`tab-${tab}`).setAttribute('aria-selected', String(tab === name));
+  for (const tab of TABS) {
+    const button = document.querySelector(`[data-tab="${tab}"]`);
+    button.setAttribute('aria-selected', String(tab === name));
+    button.tabIndex = tab === name ? 0 : -1;
     $(`page-${tab}`).hidden = tab !== name;
   }
-  if (name === 'muted') {
-    $('word-input').focus();
-  }
 };
 
-const renderCount = () => {
-  const count = settings.mutedWords.length;
-  $('muted-count').textContent = count === 0 ? 'None yet' :
-      count === 1 ? '1 word' : `${count} words`;
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+const renderSummaries = () => {
+  const words = active(settings.mutedWords, 'w', settings.muteExpiry).length;
+  const accounts =
+      active(settings.mutedAccounts, 'a', settings.muteExpiry).length;
+  $('muted-count').textContent = words || accounts ?
+      [words && plural(words, 'word', 'words'),
+       accounts && plural(accounts, 'account', 'accounts')]
+          .filter(Boolean).join(', ') :
+      'None yet';
+  const on = (list) => list.filter(([key]) => settings[key])
+                           .map(([, label]) => label);
+  const youtube = on([['sponsorSkip', 'skipping sponsors'],
+                      ['ytHideShorts', 'no Shorts'],
+                      ['ytNoAutoplay', 'no autoplay'],
+                      ['ytDislikes', 'dislikes']]);
+  $('youtube-summary').textContent =
+      youtube.length ? youtube.join(', ') : 'Nothing switched on';
+  const x = on([['xHideAds', 'no ads'],
+                ['xHideSuggestions', 'no suggestions'],
+                ['xFollowingTab', 'opens on Following']]);
+  $('x-summary').textContent = x.length ? x.join(', ') : 'Nothing switched on';
 };
 
-const renderWords = () => {
-  renderCount();
-  const list = $('word-list');
+// Renders a muted list (words or accounts) with its remove buttons.
+const renderList = (key, kind, listId, emptyText) => {
+  const list = $(listId);
   list.replaceChildren();
-  if (!settings.mutedWords.length) {
+  const entries = active(settings[key], kind, settings.muteExpiry);
+  if (!entries.length) {
     const empty = document.createElement('li');
     empty.className = 'empty';
-    empty.style.background = 'none';
-    empty.textContent = 'No muted words yet.';
+    empty.textContent = emptyText;
     list.append(empty);
     return;
   }
-  for (const word of settings.mutedWords) {
-    list.append(chip(word, () => {
-      save({mutedWords: settings.mutedWords.filter((w) => w !== word)});
-      renderWords();
-    }));
+  for (const entry of entries) {
+    const until = settings.muteExpiry[expiryKey(kind, entry)];
+    list.append(chip(entry, () => {
+      const expiry = {...settings.muteExpiry};
+      delete expiry[expiryKey(kind, entry)];
+      save({[key]: settings[key].filter((e) => e !== entry),
+            muteExpiry: expiry});
+      render();
+    }, until));
   }
 };
 
@@ -107,7 +136,6 @@ const renderDark = () => {
 };
 
 const renderSponsor = () => {
-  $('sponsor-toggle').checked = settings.sponsorSkip;
   const box = $('sponsor-categories');
   box.classList.toggle('off', !settings.sponsorSkip);
   for (const input of box.querySelectorAll('input')) {
@@ -117,42 +145,65 @@ const renderSponsor = () => {
 };
 
 const render = () => {
-  renderWords();
+  renderList('mutedWords', 'w', 'word-list', 'No muted words yet.');
+  renderList('mutedAccounts', 'a', 'account-list', 'No muted accounts yet.');
   renderDark();
   renderSponsor();
+  renderSummaries();
   for (const input of document.querySelectorAll('[data-site]')) {
     input.checked = settings.muteSites[input.dataset.site] !== false;
   }
-  $('notice-toggle').checked = settings.showNotice;
+  for (const input of document.querySelectorAll('[data-setting]')) {
+    input.checked = !!settings[input.dataset.setting];
+  }
 };
 
-$('tab-main').addEventListener('click', () => showTab('main'));
-$('tab-muted').addEventListener('click', () => showTab('muted'));
-$('open-muted').addEventListener('click', () => showTab('muted'));
-// Arrow keys move between tabs, as in other tab lists.
+// Tabs.
+for (const button of document.querySelectorAll('[data-tab]')) {
+  button.addEventListener('click', () => showTab(button.dataset.tab));
+}
+for (const button of document.querySelectorAll('[data-open]')) {
+  button.addEventListener('click', () => showTab(button.dataset.open));
+}
 document.querySelector('.tabs').addEventListener('keydown', (event) => {
-  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-    const next = $('tab-main').getAttribute('aria-selected') === 'true' ?
-        'muted' : 'main';
-    showTab(next);
-    $(`tab-${next}`).focus();
+  const step = {ArrowLeft: -1, ArrowRight: 1}[event.key];
+  if (!step) {
+    return;
   }
+  const current = TABS.findIndex((tab) => !$(`page-${tab}`).hidden);
+  const next = TABS[(current + step + TABS.length) % TABS.length];
+  showTab(next);
+  document.querySelector(`[data-tab="${next}"]`).focus();
 });
+
+// Adding to a muted list, for the chosen time.
+const addMuted = (key, kind, raw) => {
+  const entry = raw.trim().replace(/\s+/g, ' ');
+  if (!entry) {
+    return;
+  }
+  const duration = Number($('mute-duration').value);
+  const list = settings[key].filter(
+      (e) => e.toLowerCase() !== entry.toLowerCase());
+  const expiry = {...settings.muteExpiry};
+  if (duration) {
+    expiry[expiryKey(kind, entry)] = Date.now() + duration;
+  } else {
+    delete expiry[expiryKey(kind, entry)];
+  }
+  save({[key]: [...list, entry], muteExpiry: expiry});
+  render();
+};
 
 $('word-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  const input = $('word-input');
-  const word = input.value.trim().replace(/\s+/g, ' ');
-  input.value = '';
-  if (!word) {
-    return;
-  }
-  const exists = settings.mutedWords.some(
-      (w) => w.toLowerCase() === word.toLowerCase());
-  if (!exists) {
-    save({mutedWords: [...settings.mutedWords, word]});
-  }
-  renderWords();
+  addMuted('mutedWords', 'w', $('word-input').value);
+  $('word-input').value = '';
+});
+$('account-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  addMuted('mutedAccounts', 'a', $('account-input').value);
+  $('account-input').value = '';
 });
 
 $('dark-toggle').addEventListener('change', (event) => {
@@ -168,20 +219,25 @@ for (const input of document.querySelectorAll('[data-site]')) {
   });
 }
 
-$('notice-toggle').addEventListener('change', (event) => {
-  save({showNotice: event.target.checked});
-});
-
-$('sponsor-toggle').addEventListener('change', (event) => {
-  save({sponsorSkip: event.target.checked});
-  renderSponsor();
-});
+for (const input of document.querySelectorAll('[data-setting]')) {
+  input.addEventListener('change', () => {
+    save({[input.dataset.setting]: input.checked});
+    renderSponsor();
+    renderSummaries();
+  });
+}
 
 $('sponsor-categories').addEventListener('change', () => {
   const chosen = Array.from(
       $('sponsor-categories').querySelectorAll('input:checked'),
       (input) => input.value);
   save({sponsorCategories: chosen});
+});
+
+// Choosing a file closes this menu, so backups get a page of their own.
+$('open-backup').addEventListener('click', () => {
+  chrome.tabs.create({url: chrome.runtime.getURL('backup.html')});
+  window.close();
 });
 
 showTab('main');

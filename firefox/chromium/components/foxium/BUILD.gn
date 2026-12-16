@@ -19,6 +19,8 @@ generate_grd("foxium_grd") {
   input_files_base_dir = rebase_path(".", "//")
   input_files = [
     "background.js",
+    "backup.html",
+    "backup.js",
     "dark.css",
     "icons/128.png",
     "icons/16.png",
@@ -29,8 +31,11 @@ generate_grd("foxium_grd") {
     "mute.js",
     "popup.css",
     "popup.html",
+    "pip.js",
     "popup.js",
+    "settings.js",
     "sponsor.js",
+    "tidy.js",
   ]
 }
 

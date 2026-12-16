@@ -4,7 +4,7 @@
 
 {
   "name": "Foxium",
-  "description": "Muted words, sponsor skipping and dark mode per site.",
+  "description": "Muted words and accounts, sponsor skipping, YouTube and X clean-up, and dark mode per site.",
   // chrome-extension://illjkjgppljcghboibklpefhicbijnjl
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtD5IMssX5WWCwxag4pnbDMpiJByuxSK3cMNXlV+aXF9jSuiMm8RIXGuynX2vPdXhF5yv+BtmGrLR38YZxLD9nwwl6Oeu0BUKQvm/1m+SwhNDKz7BEfhUUP2sBzrwxHk3y9+KJHYjiZ/BKSJFKRZI9na2K45+9LqWy0JUmpBiFkAHMhMWzqZWU+afkGIC5ScxIrO/wM+QGVCeHA7j9EgvYpr7kGoiP2FPIP5qICYwOiafveltvCTD5+Dhj93eqVjoOp/sEfsrB6Z6UU/FEYPQuW1HOhaL4cbeUh2fbc6NLlCCqKVfTUtOOw5VCibs1u4oY6oAe12QSILEaCQmyEzMCQIDAQAB",
   "version": "1.0.0",
@@ -26,10 +26,11 @@
   "background": {
     "service_worker": "background.js"
   },
-  "permissions": [ "storage", "scripting", "tabs" ],
+  "permissions": [ "storage", "scripting", "tabs", "alarms" ],
   "host_permissions": [
     "<all_urls>",
-    "https://sponsor.ajay.app/*"
+    "https://sponsor.ajay.app/*",
+    "https://returnyoutubedislikeapi.com/*"
   ],
   "content_scripts": [
     {
@@ -44,7 +45,7 @@
         "https://mobile.x.com/*"
       ],
       "run_at": "document_start",
-      "js": [ "matcher.js", "mute.js" ]
+      "js": [ "settings.js", "matcher.js", "mute.js" ]
     },
     {
       "matches": [
@@ -53,6 +54,17 @@
       ],
       "run_at": "document_start",
       "js": [ "sponsor.js" ]
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*",
+        "https://x.com/*",
+        "https://twitter.com/*",
+        "https://mobile.x.com/*"
+      ],
+      "run_at": "document_start",
+      "js": [ "tidy.js" ]
     }
   ]
 }

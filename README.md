@@ -12,13 +12,21 @@ Windows with **Firefox add-on support**, and a few extras built in.
 - **Chrome/Firefox switch** in the extensions menu, on the Extensions page and
   for the pinned icons in the toolbar.
 - **Foxium settings**, a button next to the extensions button:
-  - **Muted words.** Hides YouTube videos, Reddit posts and comments, and X
-    posts that mention a muted word, including longer words that start with it
-    ("fortnite" also hides "#FortniteFest"). Choose the sites, and whether a
-    small note shows where something was hidden.
-  - **Sponsor skipping** on YouTube, with segments from
-    [SponsorBlock](https://sponsor.ajay.app/).
-  - **Dark mode per site.**
+  - **Muted words and accounts.** Hides YouTube videos, Reddit posts and
+    comments, and X posts that mention a muted word (including longer words
+    that start with it: "fortnite" also hides "#FortniteFest"), or come from a
+    muted @handle, channel, subreddit or redditor. Mutes can be permanent or
+    last 24 hours, 7 days or 30 days. Choose the sites, and whether a small
+    note shows where something was hidden.
+  - **YouTube:** sponsor skipping with segments from
+    [SponsorBlock](https://sponsor.ajay.app/), hiding Shorts, no autoplay of
+    the next video, and dislike counts from
+    [Return YouTube Dislike](https://returnyoutubedislike.com/).
+  - **X:** hide ads, hide "Who to follow" and trends, and open on
+    "Following".
+  - **Dark mode per site**, and **picture-in-picture** for a playing video
+    when you switch tabs.
+  - **Back up and restore** all of these to a file.
 - **Separate app.** Installs next to Helium and copies your Helium profile
   (passwords, extensions, bookmarks, settings) on first launch.
 - **Updates itself**, following each Helium release.
