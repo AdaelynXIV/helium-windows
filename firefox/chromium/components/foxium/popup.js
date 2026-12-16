@@ -78,19 +78,18 @@ const renderSummaries = () => {
       [words && plural(words, 'word', 'words'),
        accounts && plural(accounts, 'account', 'accounts')]
           .filter(Boolean).join(', ') :
-      'None yet';
+      'Nothing muted';
   const on = (list) => list.filter(([key]) => settings[key])
                            .map(([, label]) => label);
-  const youtube = on([['sponsorSkip', 'skipping sponsors'],
+  const youtube = on([['sponsorSkip', 'sponsor skip'],
                       ['ytHideShorts', 'no Shorts'],
                       ['ytNoAutoplay', 'no autoplay'],
                       ['ytDislikes', 'dislikes']]);
-  $('youtube-summary').textContent =
-      youtube.length ? youtube.join(', ') : 'Nothing switched on';
+  $('youtube-summary').textContent = youtube.length ? youtube.join(', ') : 'Off';
   const x = on([['xHideAds', 'no ads'],
                 ['xHideSuggestions', 'no suggestions'],
-                ['xFollowingTab', 'opens on Following']]);
-  $('x-summary').textContent = x.length ? x.join(', ') : 'Nothing switched on';
+                ['xFollowingTab', 'Following']]);
+  $('x-summary').textContent = x.length ? x.join(', ') : 'Off';
 };
 
 // Renders a muted list (words or accounts) with its remove buttons.
@@ -145,8 +144,8 @@ const renderSponsor = () => {
 };
 
 const render = () => {
-  renderList('mutedWords', 'w', 'word-list', 'No muted words yet.');
-  renderList('mutedAccounts', 'a', 'account-list', 'No muted accounts yet.');
+  renderList('mutedWords', 'w', 'word-list', 'No words yet');
+  renderList('mutedAccounts', 'a', 'account-list', 'No accounts yet');
   renderDark();
   renderSponsor();
   renderSummaries();

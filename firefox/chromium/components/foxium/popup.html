@@ -37,8 +37,8 @@
       </details>
       <label class="row">
         <span>
-          <span class="title">Picture-in-picture when switching tabs</span>
-          <span class="hint">A playing video pops out into a small window</span>
+          <span class="title">Picture-in-picture on tab switch</span>
+          <span class="hint">For videos that are playing</span>
         </span>
         <input type="checkbox" class="switch" data-setting="autoPip">
       </label>
@@ -47,7 +47,7 @@
     <section>
       <button type="button" class="row link" data-open="muted">
         <span>
-          <span class="title">Muted words and accounts</span>
+          <span class="title">Muted</span>
           <span class="hint" id="muted-count"></span>
         </span>
         <span class="chevron" aria-hidden="true">›</span>
@@ -71,8 +71,8 @@
     <section>
       <button type="button" class="row link" id="open-backup">
         <span>
-          <span class="title">Back up or restore settings</span>
-          <span class="hint">Save everything above to a file</span>
+          <span class="title">Backup &amp; restore</span>
+          <span class="hint">Export or import your settings</span>
         </span>
         <span class="chevron" aria-hidden="true">›</span>
       </button>
@@ -84,8 +84,7 @@
     <section>
       <label class="row">
         <span>
-          <span class="title">Mute new entries for</span>
-          <span class="hint">Temporary mutes remove themselves</span>
+          <span class="title">Mute for</span>
         </span>
         <select id="mute-duration">
           <option value="0">Forever</option>
@@ -97,9 +96,8 @@
     </section>
     <section>
       <h2>Muted words</h2>
-      <p class="hint">Posts, videos and comments that mention these words are
-        hidden. A word also matches longer words starting with it, so
-        “fortnite” hides “#FortniteFest” too.</p>
+      <p class="hint">Hides posts, videos and comments that mention them.
+        "fortnite" also catches "#FortniteFest".</p>
       <form id="word-form" class="add">
         <input id="word-input" type="text" placeholder="Add a word or phrase"
                autocomplete="off" maxlength="60">
@@ -110,9 +108,8 @@
 
     <section>
       <h2>Muted accounts</h2>
-      <p class="hint">Everything from these accounts is hidden: an @handle on
-        X or YouTube, r/subreddit, u/redditor, a channel’s name, or a link to
-        the account.</p>
+      <p class="hint">@name, r/sub, u/user, a channel name or a profile
+        link.</p>
       <form id="account-form" class="add">
         <input id="account-input" type="text"
                placeholder="@handle, r/subreddit or u/name"
@@ -132,8 +129,8 @@
         <input type="checkbox" class="switch" data-site="x"></label>
       <label class="row">
         <span>
-          <span class="title">Show a note where something was hidden</span>
-          <span class="hint">Click the note to show it anyway</span>
+          <span class="title">Show a "hidden" label</span>
+          <span class="hint">Click it to see the post anyway</span>
         </span>
         <input type="checkbox" class="switch" data-setting="showNotice">
       </label>
@@ -146,9 +143,8 @@
       <label class="row">
         <span>
           <span class="title">Skip sponsors</span>
-          <span class="hint">Segments from
-            <a href="https://sponsor.ajay.app/" target="_blank">SponsorBlock</a>
-          </span>
+          <span class="hint">via <a href="https://sponsor.ajay.app/"
+            target="_blank">SponsorBlock</a></span>
         </span>
         <input type="checkbox" class="switch" data-setting="sponsorSkip">
       </label>
@@ -169,15 +165,14 @@
         <input type="checkbox" class="switch" data-setting="ytHideShorts">
       </label>
       <label class="row">
-        <span class="title">Don’t autoplay the next video</span>
+        <span class="title">Turn off autoplay</span>
         <input type="checkbox" class="switch" data-setting="ytNoAutoplay">
       </label>
       <label class="row">
         <span>
-          <span class="title">Show dislike counts</span>
-          <span class="hint">Estimates from
-            <a href="https://returnyoutubedislike.com/" target="_blank">Return YouTube Dislike</a>
-          </span>
+          <span class="title">Show dislikes</span>
+          <span class="hint">via <a href="https://returnyoutubedislike.com/"
+            target="_blank">Return YouTube Dislike</a></span>
         </span>
         <input type="checkbox" class="switch" data-setting="ytDislikes">
       </label>
@@ -192,14 +187,13 @@
         <input type="checkbox" class="switch" data-setting="xHideAds">
       </label>
       <label class="row">
-        <span class="title">Hide “Who to follow” and trends</span>
+        <span class="title">Hide Who to follow &amp; trends</span>
         <input type="checkbox" class="switch" data-setting="xHideSuggestions">
       </label>
       <label class="row">
         <span>
-          <span class="title">Open on “Following”</span>
-          <span class="hint">Instead of “For you”, when you open the home
-            timeline</span>
+          <span class="title">Start on Following</span>
+          <span class="hint">Instead of For you</span>
         </span>
         <input type="checkbox" class="switch" data-setting="xFollowingTab">
       </label>

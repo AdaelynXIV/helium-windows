@@ -56,17 +56,13 @@ runs:
       run: |
         tag="v$FORK_VERSION"
         {
-          echo "**Foxium $FORK_VERSION**: the Helium browser with Firefox add-ons"
-          echo "from addons.mozilla.org next to Chrome extensions, plus muted words,"
-          echo "sponsor skipping and dark mode per site. Based on Helium"
-          echo "$HELIUM_VERSION (build $VERSION)."
+          echo "Foxium $FORK_VERSION, built on Helium $HELIUM_VERSION (build $VERSION)."
           echo
-          echo "Download **foxium-${FORK_VERSION}_x64-installer.exe** to install."
-          echo "It installs next to Helium as a separate app and copies your Helium"
-          echo "profile on first launch. Installed copies update themselves from"
-          echo "these releases."
+          echo "Download **foxium-${FORK_VERSION}_x64-installer.exe**. It installs next to"
+          echo "Helium and copies your Helium profile the first time it starts."
+          echo "Installed copies update on their own."
           echo
-          echo "Built by [this workflow run](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
+          echo "[Build log](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})"
         } > notes.md
         title="Foxium $FORK_VERSION (Helium $HELIUM_VERSION)"
         if gh release view "$tag" >/dev/null 2>&1; then

@@ -158,7 +158,7 @@
   const STYLE = `
     [${MARK}]:not([${SHOWN}]) > * { display: none !important; }
     [${MARK}]:not([${SHOWN}])::before {
-      content: "Hidden by Foxium · muted “" attr(${MARK}) "” · Show";
+      content: "Hidden by Foxium (" attr(${MARK}) ") · show";
       display: block !important;
       box-sizing: border-box;
       margin: 4px 0;

@@ -4,7 +4,7 @@
 
 {
   "name": "Foxium",
-  "description": "Muted words and accounts, sponsor skipping, YouTube and X clean-up, and dark mode per site.",
+  "description": "Muting, YouTube and X tweaks, dark mode and more.",
   // chrome-extension://illjkjgppljcghboibklpefhicbijnjl
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtD5IMssX5WWCwxag4pnbDMpiJByuxSK3cMNXlV+aXF9jSuiMm8RIXGuynX2vPdXhF5yv+BtmGrLR38YZxLD9nwwl6Oeu0BUKQvm/1m+SwhNDKz7BEfhUUP2sBzrwxHk3y9+KJHYjiZ/BKSJFKRZI9na2K45+9LqWy0JUmpBiFkAHMhMWzqZWU+afkGIC5ScxIrO/wM+QGVCeHA7j9EgvYpr7kGoiP2FPIP5qICYwOiafveltvCTD5+Dhj93eqVjoOp/sEfsrB6Z6UU/FEYPQuW1HOhaL4cbeUh2fbc6NLlCCqKVfTUtOOw5VCibs1u4oY6oAe12QSILEaCQmyEzMCQIDAQAB",
   "version": "1.0.0",

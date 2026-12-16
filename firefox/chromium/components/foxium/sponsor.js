@@ -58,8 +58,7 @@
     }
     toast.replaceChildren();
     const label = document.createElement('span');
-    label.textContent = `Foxium skipped a ${LABELS[segment.category] ||
-                                             'segment'}`;
+    label.textContent = `Skipped ${LABELS[segment.category] || 'segment'}`;
     const undo = document.createElement('button');
     undo.textContent = 'Undo';
     Object.assign(undo.style, {

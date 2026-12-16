@@ -1,43 +1,36 @@
 # Foxium
 
-**Foxium** is the [Helium](https://github.com/imputnet/helium) browser for
-Windows with **Firefox add-on support**, and a few extras built in.
+Foxium is [Helium](https://github.com/imputnet/helium) for Windows with
+Firefox add-on support and a few extras.
 
-**[Download the latest release](../../releases/latest)** and run
+[Download the latest release](../../releases/latest) and run
 `foxium-<version>_x64-installer.exe`.
 
-- **Firefox add-ons.** Click **Add to Helium** on an add-on's page at
-  addons.mozilla.org. Foxium converts it and installs it after the usual
-  permission prompt, next to your Chrome extensions.
-- **Chrome/Firefox switch** in the extensions menu, on the Extensions page and
-  for the pinned icons in the toolbar.
-- **Foxium settings**, a button next to the extensions button:
-  - **Muted words and accounts.** Hides YouTube videos, Reddit posts and
-    comments, and X posts that mention a muted word (including longer words
-    that start with it: "fortnite" also hides "#FortniteFest"), or come from a
-    muted @handle, channel, subreddit or redditor. Mutes can be permanent or
-    last 24 hours, 7 days or 30 days. Choose the sites, and whether a small
-    note shows where something was hidden.
-  - **YouTube:** sponsor skipping with segments from
-    [SponsorBlock](https://sponsor.ajay.app/), hiding Shorts, no autoplay of
-    the next video, and dislike counts from
-    [Return YouTube Dislike](https://returnyoutubedislike.com/).
-  - **X:** hide ads, hide "Who to follow" and trends, and open on
-    "Following".
-  - **Dark mode per site**, and **picture-in-picture** for a playing video
-    when you switch tabs.
-  - **Back up and restore** all of these to a file.
-- **Separate app.** Installs next to Helium and copies your Helium profile
-  (passwords, extensions, bookmarks, settings) on first launch.
-- **Updates itself**, following each Helium release.
+What's different from Helium:
 
-Releases have their own version (like 1.2.0) and name the Helium version they
-are based on. See [firefox/README.md](firefox/README.md) for how it works and
-which add-ons can't be converted.
+- Install add-ons from addons.mozilla.org. The "Download Firefox" button
+  becomes "Add to Helium".
+- Switch the extensions menu, the Extensions page and the toolbar between
+  all, Chrome or Firefox extensions.
+- A Foxium button next to the extensions button, with:
+  - Muted words and accounts for YouTube, Reddit and X, for good or for
+    24 hours / 7 days / 30 days. "fortnite" also catches "#FortniteFest".
+  - YouTube: sponsor skipping ([SponsorBlock](https://sponsor.ajay.app/)),
+    hide Shorts, autoplay off, dislikes
+    ([Return YouTube Dislike](https://returnyoutubedislike.com/)).
+  - X: hide ads, hide Who to follow and trends, start on Following.
+  - Dark mode per site, picture-in-picture on tab switch, and settings
+    backup.
+- Installs next to Helium instead of replacing it, and copies your Helium
+  profile on first launch.
+- Updates itself, and follows new Helium releases.
 
-Foxium is an unofficial fork, not made or supported by the Helium team. The
-installer isn't code-signed, so Windows SmartScreen warns about it: choose
-**More info**, then **Run anyway**.
+Releases are numbered on their own (1.3.0 and so on), with the Helium version
+they're built on in the title. [firefox/README.md](firefox/README.md) has the
+details.
+
+This isn't an official Helium project. The installer isn't signed, so Windows
+SmartScreen will complain: click More info, then Run anyway.
 
 ---
 
