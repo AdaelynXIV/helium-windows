@@ -50,7 +50,26 @@ const chip = (text, onRemove) => {
   return li;
 };
 
+// Switches between the main page and the muted words page. The menu always
+// opens on the main page, so the list stays out of sight until asked for.
+const showTab = (name) => {
+  for (const tab of ['main', 'muted']) {
+    $(`tab-${tab}`).setAttribute('aria-selected', String(tab === name));
+    $(`page-${tab}`).hidden = tab !== name;
+  }
+  if (name === 'muted') {
+    $('word-input').focus();
+  }
+};
+
+const renderCount = () => {
+  const count = settings.mutedWords.length;
+  $('muted-count').textContent = count === 0 ? 'None yet' :
+      count === 1 ? '1 word' : `${count} words`;
+};
+
 const renderWords = () => {
+  renderCount();
   const list = $('word-list');
   list.replaceChildren();
   if (!settings.mutedWords.length) {
@@ -107,6 +126,19 @@ const render = () => {
   $('notice-toggle').checked = settings.showNotice;
 };
 
+$('tab-main').addEventListener('click', () => showTab('main'));
+$('tab-muted').addEventListener('click', () => showTab('muted'));
+$('open-muted').addEventListener('click', () => showTab('muted'));
+// Arrow keys move between tabs, as in other tab lists.
+document.querySelector('.tabs').addEventListener('keydown', (event) => {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    const next = $('tab-main').getAttribute('aria-selected') === 'true' ?
+        'muted' : 'main';
+    showTab(next);
+    $(`tab-${next}`).focus();
+  }
+});
+
 $('word-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const input = $('word-input');
@@ -151,6 +183,8 @@ $('sponsor-categories').addEventListener('change', () => {
       (input) => input.value);
   save({sponsorCategories: chosen});
 });
+
+showTab('main');
 
 // Nothing can be changed until the saved settings are loaded, so that an early
 // change isn't lost.

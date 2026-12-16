@@ -64,13 +64,34 @@
     },
     x: {
       host: /(^|\.)(x|twitter)\.com$/,
-      items: ['article[data-testid="tweet"]', '[data-testid="trend"]'],
+      // X's newer design (from December 2026) has no data-testid attributes;
+      // a post is just an <article>. The older design has
+      // article[data-testid="tweet"], which this covers too.
+      items: ['article', '[data-testid="trend"]'],
       // The timeline is a list of cells; hiding the whole cell closes the gap.
-      container: (item) =>
-          item.closest('[data-testid="cellInnerDiv"]') || item,
+      container: (item) => item.closest('[data-testid="cellInnerDiv"]') ||
+          timelineCell(item),
       text: (item) => item.textContent,
     },
   };
+
+  // Without test IDs to go by, a post's cell in the timeline is the outermost
+  // wrapper that holds nothing but the post. Stops at landmarks and lists so it
+  // can't take a whole timeline with it.
+  function timelineCell(item) {
+    let cell = item;
+    for (let depth = 0; depth < 4; depth++) {
+      const parent = cell.parentElement;
+      if (!parent || parent.childElementCount !== 1 ||
+          parent.matches('main, section, nav, aside, body, ' +
+                         '[role="main"], [role="region"], [role="list"], ' +
+                         '[role="feed"], [aria-label]')) {
+        break;
+      }
+      cell = parent;
+    }
+    return cell;
+  }
 
   const siteKey = Object.keys(SITES).find(
       (key) => SITES[key].host.test(location.hostname));
@@ -148,7 +169,6 @@
       // Nested items (a video card inside a grid item) are handled through
       // the outermost one.
       if (item.parentElement?.closest(itemSelector) &&
-          site.container(item) === item &&
           !item.matches('shreddit-comment, .thing.comment')) {
         continue;
       }
