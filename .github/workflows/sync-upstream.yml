@@ -49,4 +49,4 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run main.yml --ref main -f do-release=true
+        run: gh workflow run main.yml -R "$GITHUB_REPOSITORY" --ref main -f do-release=true
