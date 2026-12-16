@@ -1,126 +1,62 @@
 # Foxium
 
-Foxium is [Helium](https://github.com/imputnet/helium) for Windows with
-Firefox add-on support and a few extras.
+A Chromium browser for Windows that can also run Firefox add-ons.
 
-[Download the latest release](../../releases/latest) and run
-`foxium-<version>_x64-installer.exe`.
+This is a personal project. I mostly use it to play around with Chromium,
+[Helium](https://github.com/imputnet/helium) and Firefox extensions and see
+what sticks. It's built on top of Helium, so you get everything Helium
+already does, plus my own changes. Feel free to try it, but don't expect
+polish or support.
 
-What's different from Helium:
+## Download
 
-- Install add-ons from addons.mozilla.org. The "Download Firefox" button
-  becomes "Add to Helium".
-- Switch the extensions menu, the Extensions page and the toolbar between
-  all, Chrome or Firefox extensions.
-- A Foxium button next to the extensions button, with:
-  - Muted words and accounts for YouTube, Reddit and X, for good or for
-    24 hours / 7 days / 30 days. "fortnite" also catches "#FortniteFest".
-  - YouTube: sponsor skipping ([SponsorBlock](https://sponsor.ajay.app/)),
-    hide Shorts, autoplay off, dislikes
-    ([Return YouTube Dislike](https://returnyoutubedislike.com/)).
-  - X: hide ads, hide Who to follow and trends, start on Following.
-  - Dark mode per site, picture-in-picture on tab switch, and settings
-    backup.
-- Installs next to Helium instead of replacing it, and copies your Helium
-  profile on first launch.
-- Updates itself, and follows new Helium releases.
+Grab the installer from the [latest release](../../releases/latest)
+(`foxium-<version>_x64-installer.exe`). Windows will warn you because it's
+not signed: More info → Run anyway.
 
-Releases are numbered on their own (1.3.0 and so on), with the Helium version
-they're built on in the title. [firefox/README.md](firefox/README.md) has the
-details.
+It installs next to Helium instead of replacing it, and copies your Helium
+profile the first time you open it. After that it keeps itself up to date.
 
-This isn't an official Helium project. The installer isn't signed, so Windows
-SmartScreen will complain: click More info, then Run anyway.
+## What's in it
 
----
+- Firefox add-ons from addons.mozilla.org. The "Download Firefox" button
+  turns into "Add to Foxium".
+- A Chrome / Firefox filter for your extensions (menu, extensions page,
+  toolbar).
+- The fox button next to the extensions button:
+  - mute words or accounts on YouTube, Reddit and X, for good or just for a
+    day/week/month
+  - YouTube: skip sponsors ([SponsorBlock](https://sponsor.ajay.app/)), hide
+    Shorts, autoplay off, dislikes back
+    ([Return YouTube Dislike](https://returnyoutubedislike.com/))
+  - X: hide ads, hide Who to follow and trends, start on Following
+  - dark mode per site, picture-in-picture when you switch tabs
+  - backup/restore for all of the above
 
-# helium-windows
+Some add-ons won't work, mostly ones that need Firefox-only APIs. Themes
+don't work either.
 
-Windows packaging for [Helium](https://github.com/imputnet/helium).
+## Versions
 
-## Credits
-
-This repo is based on
-[ungoogled-chromium-windows](https://github.com/ungoogled-software/ungoogled-chromium-windows),
-but is pretty heavily modified for Helium. Huge shout-out to everyone behind ungoogled-chromium,
-they made working with Chromium infinitely easier.
-
-A huge thank you to [Depot](https://depot.dev/) for sponsoring our runners, which handle the Windows
-builds of Helium. Their high-performance infrastructure lets us compile and package Helium at least
-8 times faster than with GitHub-hosted runners, allowing us to release new builds within hours, not days.
-
-## License
-All code, patches, modified portions of imported code or patches, and
-any other content that is unique to Helium and not imported from other
-repositories is licensed under GPL-3.0. See [LICENSE](LICENSE).
-
-Any content imported from other projects retains its original license (for
-example, any original unmodified code imported from ungoogled-chromium remains
-licensed under their [BSD 3-Clause license](LICENSE.ungoogled_chromium)).
+Foxium has its own version numbers (1.3.0 and so on). The release title
+says which Helium version it's built on. When Helium updates, Foxium picks
+it up within a day or so.
 
 ## Building
 
-### Setting up
+Same as upstream: see
+[helium-windows](https://github.com/imputnet/helium-windows#building).
+Foxium's own bits live in [`firefox/`](firefox/), with some notes in
+[firefox/README.md](firefox/README.md).
 
-On Windows 11, run this in an elevated PowerShell:
+## Credits and license
 
-```powershell
-irm https://raw.githubusercontent.com/imputnet/helium-windows/main/devutils/setup.ps1 | iex
-```
+Built on [Helium](https://github.com/imputnet/helium) and
+[helium-windows](https://github.com/imputnet/helium-windows) by imput, which
+are based on [ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium).
+Not affiliated with any of them.
 
-It installs Git, clones helium-windows onto a [Dev Drive](https://learn.microsoft.com/en-us/windows/dev-drive/),
-creating one if there isn't one yet, and installs Visual Studio, Python, 7-Zip, q and the other
-requirements from [`.config\configuration.winget`](.config/configuration.winget). It skips what
-is already done, so it is safe to run again, including from a checkout with
-`powershell -ExecutionPolicy Bypass -File devutils\setup.ps1`. A checkout that isn't on a Dev
-Drive gets a new clone on one, since builds are much faster there. See `Get-Help devutils\setup.ps1`
-for options such as `-SkipDevDrive`, which you can pass like this:
-
-```powershell
-iex "& {$(irm https://raw.githubusercontent.com/imputnet/helium-windows/main/devutils/setup.ps1)} -SkipDevDrive"
-```
-
-### Building a release
-
-In PowerShell, from the checkout:
-
-```powershell
-# Replace TAG_OR_BRANCH_HERE with a tag or branch name
-git checkout --recurse-submodules TAG_OR_BRANCH_HERE
-python build.py
-python package.py
-```
-
-A zip archive and installers will be created under `build`.
-
-If `build.py` fails while downloading, remove `build\download_cache` and run it again. If it
-fails later, remove everything in `build` except `download_cache` before running it again.
-
-## Developer info
-
-Load the development tools into PowerShell from the checkout, then set up the source tree:
-
-```powershell
-. .\dev.ps1
-he setup    # or `he setup -c` to clone Chromium instead of downloading it
-he build
-he run
-```
-
-Run `he` to list the other commands, such as `he sub`/`he unsub` for domain and name
-substitution, `he pull` to update both repositories, and `he wt` for worktrees.
-
-### Updating patches
-
-`he setup` merges the helium-chromium patches into `patches` and applies them all with q.
-Use `q` (or `quilt`, an alias for it) in `build\src` to edit and refresh patches. See
-ungoogled-chromium's [docs/developing.md](https://github.com/ungoogled-software/ungoogled-chromium/blob/master/docs/developing.md#updating-patches)
-section "Updating patches" for the workflow. Before committing, run `he unmerge` to move the
-shared patches back, then `.\devutils\check_patch_files.sh` from Git Bash to check the series.
-Run `he merge` to continue working afterwards.
-
-### Updating the pruning list
-
-```powershell
-python helium-chromium\devutils\update_lists.py -t build\src --domain-regex helium-chromium\domain_regex.list
-```
+GPL-3.0, see [LICENSE](LICENSE). Code taken from other projects keeps its
+own license (for example ungoogled-chromium's
+[BSD 3-Clause license](LICENSE.ungoogled_chromium), and Mozilla's
+webextension-polyfill under MPL-2.0).

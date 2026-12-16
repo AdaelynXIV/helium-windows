@@ -3,7 +3,7 @@
 // the terms of the GPL-3.0 license that can be found in the LICENSE file.
 
 // On addons.mozilla.org, turns the "Download Firefox" button of an extension
-// into an "Add to Helium" button. It links to the add-on's .xpi file, which
+// into an "Add to Foxium" button. It links to the add-on's .xpi file, which
 // Helium converts and offers to install when the download finishes.
 // Also hides the banner telling visitors that they need Firefox.
 
@@ -89,7 +89,7 @@
     if (button.href !== xpiLink.href) {
       button.href = xpiLink.href;
       button.removeAttribute('target');
-      setLabel(button, 'Add to Helium');
+      setLabel(button, 'Add to Foxium');
       button.removeEventListener('click', stopPropagation);
       button.addEventListener('click', stopPropagation);
     }

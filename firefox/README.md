@@ -7,7 +7,7 @@ installs keep their data.
 ## What's in it
 
 - Firefox add-ons: on addons.mozilla.org the "Download Firefox" button turns
-  into "Add to Helium". The .xpi is downloaded in the background, converted to
+  into "Add to Foxium". The .xpi is downloaded in the background, converted to
   a Chromium extension and installed after the normal permission prompt. It
   doesn't show up in downloads.
 - Chrome/Firefox filter on the Extensions page, in the puzzle-piece menu and
